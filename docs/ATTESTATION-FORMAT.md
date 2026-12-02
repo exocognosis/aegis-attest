@@ -9,7 +9,7 @@ anyone can write an independent verifier. Two independent verifiers exist: the P
 and the Rust `aegis-verify` in this repository (pure Rust, no network). Both are checked against the same
 engine-generated fixtures in [`fixtures/`](../fixtures).
 
-Status: **bundle format 1.0**, **anchor format 2**. Pre-1.0: the format may change between minor releases.
+Status: **bundle formats 1.0 and 1.1**, **anchor format 2**. Pre-1.0: the format may change between minor releases.
 
 ## Bundle (format 1.0)
 
@@ -68,6 +68,39 @@ ML-DSA-65 public key) and `signature_b64` (an ML-DSA-65 signature, FIPS 204).
 
 The signer metadata fields (`backend`, `kms_key_id`) sit outside the signed body and are informational only.
 
+## Bundle format 1.1 (remediation runs)
+
+Format 1.1 is format 1.0 plus two body fields and one leaf type. It is produced by `aegis remediate`.
+
+| Field | Meaning |
+|---|---|
+| `subject` | `{repo, work_item, policy, base: {git_commit, tree_sha3}, head: {tree_sha3}}`: what was changed, from which state to which |
+| `inference_leaf_count` | Number of inference records appended to the leaves |
+
+- **`repo`** is the remote URL with any embedded credentials removed, or the directory name. `git_commit` is null unless the target is itself a git repository root.
+- **`tree_sha3`** is SHA3-256 over the sorted `(path, SHA3-256(content))` pairs of the tree, excluding `.aegis/`, `.git/` and caches.
+
+**Leaves**, in order: findings, plan steps, then one `canonical_json(record)` per model call. Each record is:
+
+```
+{op, work_item, provider, model_requested, model_answered, schema_id, prompt_sha3, response_sha3, redactions}
+```
+
+**Inference records are informative.** They are integrity-protected by the Merkle root and the signature, but a verifier must not derive a verdict from them.
+
+**The run record** (`.aegis/attestations/<work_item>.json` in the patched tree) carries:
+- the item's `inventory`, `plan` and `inference`;
+- the `bundle`.
+
+**A verifier recomputing a 1.1 bundle must:**
+- check that `len(inference) == inference_leaf_count`;
+- include the inference records in the Merkle leaves.
+
+The `mutation_gate` object of a remediation run lists:
+- the mutant fingerprints;
+- any `equivalent_mutants`, each with a human justification;
+- the new test files.
+
 ## Re-anchor record (format 2)
 
 Countersigns existing evidence under both FIPS 204 and FIPS 205.
@@ -106,8 +139,10 @@ and rejects some inputs the Python reference tolerates:
 
 | Input | Python reference | Rust `aegis-verify` |
 |---|---|---|
-| `bundle_version` != `"1.0"` or `merkle_tree` != `"RFC6962-SHA3-256"` | not checked | rejected (`format_supported`) |
+| `bundle_version` not `"1.0"` / `"1.1"` or `merkle_tree` != `"RFC6962-SHA3-256"` | not checked | rejected (`format_supported`) |
 | `leaf_count` != number of recomputed leaves | not checked | rejected (`leaf_count_matches`) |
+| 1.1: `inference` missing, `null` or not an array | missing = empty list; `null` crashes; an object passes the count check (the Merkle check still fails) | rejected (`inference_leaf_count_matches`, `merkle_root_recomputed_matches`) |
+| 1.1: `inference_leaf_count` not a JSON integer (`3.0`, `true`) | accepted if `==` holds | rejected (`inference_leaf_count_matches`) |
 | Duplicate JSON object keys | last value wins | rejected (parser-differential risk) |
 | `NaN`, `Infinity`, numbers overflowing to infinity, lone UTF-16 surrogates | accepted | rejected |
 | Non-canonical base64 (stray characters, non-zero trailing bits) | accepted (`b64decode` discards junk) | rejected |
