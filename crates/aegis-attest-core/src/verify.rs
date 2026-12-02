@@ -1,4 +1,4 @@
-//! Bundle (format 1.0) and re-anchor record (format 2) verification.
+//! Bundle (formats 1.0 and 1.1) and re-anchor record (format 2) verification.
 //!
 //! Check names match the Python reference verifier (`tools/aegis-verify.py`) so
 //! reports from both can be diffed. Checks this verifier adds on top of the
@@ -11,7 +11,13 @@ use crate::json::{self, Value};
 use crate::merkle;
 use crate::trust::TrustSet;
 
+/// Bundle format of scan/migrate runs.
 pub const BUNDLE_VERSION: &str = "1.0";
+/// Bundle format of remediation runs: 1.0 plus `subject`, `inference_leaf_count`
+/// and one Merkle leaf per inference record.
+pub const BUNDLE_VERSION_1_1: &str = "1.1";
+/// Every bundle format this verifier accepts.
+pub const SUPPORTED_BUNDLE_VERSIONS: [&str; 2] = [BUNDLE_VERSION, BUNDLE_VERSION_1_1];
 pub const MERKLE_TREE: &str = "RFC6962-SHA3-256";
 pub const SIG_DOMAIN: &[u8] = b"AEGIS-BUNDLE-v1\n";
 pub const ANCHOR_PREFIX: &str = "AEGIS-REANCHOR-1";
@@ -125,6 +131,25 @@ pub fn evidence_leaves(inventory: &Value, plan: &Value) -> Option<Vec<Vec<u8>>> 
     Some(f.iter().chain(s).map(Value::canonical).collect())
 }
 
+/// Format 1.1 leaves: findings, plan steps, then one canonical record per model call.
+/// `None` unless `inference` is an array.
+pub fn evidence_leaves_v11(
+    inventory: &Value,
+    plan: &Value,
+    inference: &Value,
+) -> Option<Vec<Vec<u8>>> {
+    let mut leaves = evidence_leaves(inventory, plan)?;
+    leaves.extend(inference.as_array()?.iter().map(Value::canonical));
+    Some(leaves)
+}
+
+fn as_count(v: Option<&Value>) -> Option<usize> {
+    match v {
+        Some(Value::Int(s)) => s.parse::<usize>().ok(),
+        _ => None,
+    }
+}
+
 /// Verify a bundle file (bare bundle or `aegis-run.json` run record).
 pub fn verify_bundle(bytes: &[u8], trust: &TrustSet, policy: &BundlePolicy) -> Report {
     match json::parse(bytes) {
@@ -148,9 +173,11 @@ pub fn verify_bundle_value(doc: &Value, trust: &TrustSet, policy: &BundlePolicy)
     };
     let field = |k: &str| b.get(k).and_then(Value::as_str);
 
+    let version = field("bundle_version");
+    let v11 = version == Some(BUNDLE_VERSION_1_1);
     r.checks.push((
         "format_supported",
-        field("bundle_version") == Some(BUNDLE_VERSION)
+        version.is_some_and(|v| SUPPORTED_BUNDLE_VERSIONS.contains(&v))
             && field("merkle_tree") == Some(MERKLE_TREE),
     ));
     let sig = b.get("signature").and_then(Value::as_object);
@@ -189,16 +216,26 @@ pub fn verify_bundle_value(doc: &Value, trust: &TrustSet, policy: &BundlePolicy)
             ));
         }
         if let (Some(inv), Some(plan)) = (inv, plan) {
-            let leaves = evidence_leaves(inv, plan);
+            let leaves = if v11 {
+                // Inference records are integrity-protected but never affect the verdict.
+                // Stricter than the reference: `inference` must be present and an array,
+                // and `inference_leaf_count` must be a JSON integer.
+                let inference = top.get("inference");
+                let n = inference.and_then(Value::as_array).map(<[Value]>::len);
+                r.checks.push((
+                    "inference_leaf_count_matches",
+                    n.is_some() && n == as_count(b.get("inference_leaf_count")),
+                ));
+                inference.and_then(|i| evidence_leaves_v11(inv, plan, i))
+            } else {
+                evidence_leaves(inv, plan)
+            };
             let root = leaves.as_deref().map(|l| hex::encode(merkle::root(l)));
             r.checks.push((
                 "merkle_root_recomputed_matches",
                 root.is_some() && root.as_deref() == field("merkle_root"),
             ));
-            let count = b.get("leaf_count").and_then(|v| match v {
-                Value::Int(s) => s.parse::<usize>().ok(),
-                _ => None,
-            });
+            let count = as_count(b.get("leaf_count"));
             r.checks.push((
                 "leaf_count_matches",
                 leaves.is_some_and(|l| Some(l.len()) == count),

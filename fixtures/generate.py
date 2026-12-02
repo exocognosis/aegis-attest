@@ -142,7 +142,14 @@ def main():
         merkle.append({"n": n, "root": attest.merkle_root(leaves)})
     write("merkle-vectors.json", merkle)
 
+    # Keep the 1.1 fixture's roles (written by generate_v11.py), which this script does not produce.
+    try:
+        with open(os.path.join(OUT, "trust.json")) as f:
+            v11 = {k: v for k, v in json.load(f).items() if k.startswith("bundle_v11") or k == "generated_by_v11"}
+    except FileNotFoundError:
+        v11 = {}
     write("trust.json", {
+        **v11,
         "bundle_ml_dsa_65": bundle_fp, "anchor_ml_dsa_65": anchor_ml_fp, "anchor_slh_dsa_sha2_128f": anchor_slh_fp,
         "attacker_ml_dsa_65": attacker_fp,
         "generated_by": {"engine": "aegis-pqc", "engine_version": __version__,

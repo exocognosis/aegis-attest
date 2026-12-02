@@ -6,7 +6,7 @@ Open format and standalone verifier for **post-quantum migration attestations**.
 it to hybrid ML-DSA / ML-KEM, gates the change with mutation testing, and emits signed evidence. This repository
 holds the parts that anyone should be able to check without trusting (or licensing) the engine:
 
-- [`docs/ATTESTATION-FORMAT.md`](docs/ATTESTATION-FORMAT.md): the bundle (format 1.0) and re-anchor (format 2) spec
+- [`docs/ATTESTATION-FORMAT.md`](docs/ATTESTATION-FORMAT.md): the bundle (formats 1.0 and 1.1) and re-anchor (format 2) spec
 - [`docs/CANONICAL-JSON.md`](docs/CANONICAL-JSON.md): canonicalization rules and the exact gaps vs RFC 8785
 - `aegis-attest-core`: Rust library (canonical JSON, RFC 6962 Merkle with SHA3-256, ML-DSA-65 / SLH-DSA verification)
 - `aegis-verify`: CLI and a GitHub Action you can make a required PR check
@@ -63,10 +63,15 @@ Inputs: `mode` (`bundle` | `anchor`), `file`, `evidence` (anchor only), `trusted
   inventory and plan edits, reordering, drops and duplicates, anchor payload, label, time, evidence and both
   signatures (sampled for SLH-DSA), bundles and anchors re-signed by an attacker (with a positive control showing
   only pinning stops them), unsigned, stripped and transplanted signatures, and policy failures.
+- **Format 1.1** (`tests/v11.rs`): a remediation run record from the engine verifies byte-for-byte; tampered,
+  reordered, dropped or added inference records, a re-signed `inference_leaf_count` mismatch, edited or removed
+  `subject`, and version downgrades are all rejected.
 - **CLI** (`crates/aegis-verify/tests/cli.rs`): exit codes.
 
 Regenerate fixtures with `python3 fixtures/generate.py <aegis-pqc checkout>` (needs `pqcrypto==1.0.0`). Signing
-keys are temporary; only public fingerprints are kept in `fixtures/trust.json`.
+keys are temporary; only public fingerprints are kept in `fixtures/trust.json`. The 1.1 fixtures come from
+`<checkout>/.venv/bin/python fixtures/generate_v11.py <aegis-pqc checkout>` (engine branch with `aegis remediate`;
+reuses its recorded-model test helpers, so no network); their key is pinned as `bundle_v11_ml_dsa_65`.
 
 ## Status
 

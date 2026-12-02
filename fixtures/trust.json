@@ -8,5 +8,12 @@
     "engine_version": "0.9.0",
     "engine_commit": "55ee226ca0067d6f9665fbade9025d34c7eb4067",
     "python": "3.12.8"
+  },
+  "bundle_v11_ml_dsa_65": "3317f3a15acc4d12a552cca7b5beb96bd7b9be3d71e22aca4cd3dc292a0ffdc9",
+  "generated_by_v11": {
+    "engine": "aegis-pqc",
+    "engine_version": "0.9.0",
+    "engine_commit": "befc65ee21d415de6e05e70e2029d9125868c38d",
+    "python": "3.12.8"
   }
 }
