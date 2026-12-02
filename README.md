@@ -6,7 +6,7 @@ Open format and standalone verifier for **post-quantum migration attestations**.
 it to hybrid ML-DSA / ML-KEM, gates the change with mutation testing, and emits signed evidence. This repository
 holds the parts that anyone should be able to check without trusting (or licensing) the engine:
 
-- [`docs/ATTESTATION-FORMAT.md`](docs/ATTESTATION-FORMAT.md): the bundle (formats 1.0 and 1.1) and re-anchor (format 2) spec
+- [`docs/ATTESTATION-FORMAT.md`](docs/ATTESTATION-FORMAT.md): the bundle (formats 1.0, 1.1 and 1.2) and re-anchor (format 2) spec
 - [`docs/CANONICAL-JSON.md`](docs/CANONICAL-JSON.md): canonicalization rules and the exact gaps vs RFC 8785
 - `aegis-attest-core`: Rust library (canonical JSON, RFC 6962 Merkle with SHA3-256, ML-DSA-65 / SLH-DSA verification)
 - `aegis-verify`: CLI and a GitHub Action you can make a required PR check
@@ -52,7 +52,7 @@ The JSON report on stdout uses the same check names as the Python reference veri
 ```
 
 Inputs: `mode` (`bundle` | `anchor`), `file`, `evidence` (anchor only), `trusted-keys`, `any-verdict`,
-`min-mutation-score`. The job fails unless the record verifies.
+`min-mutation-score`, `allow-scope-override`, `require-scope`. The job fails unless the record verifies.
 
 ## What is tested
 
@@ -66,12 +66,18 @@ Inputs: `mode` (`bundle` | `anchor`), `file`, `evidence` (anchor only), `trusted
 - **Format 1.1** (`tests/v11.rs`): a remediation run record from the engine verifies byte-for-byte; tampered,
   reordered, dropped or added inference records, a re-signed `inference_leaf_count` mismatch, edited or removed
   `subject`, and version downgrades are all rejected.
+- **Format 1.2** (`tests/v12.rs`): engine run records with eligibility verify byte-for-byte; each 1.2 check has a
+  tamper case (engine-re-signed ghost finding, duplicate ids, policy mismatch and unknown version, plus Rust-re-signed
+  edits of every eligibility rule), every leaf of `policy_definition` and `scope_document` and of the signed body is
+  mutated, a signed scope override fails unless `--allow-scope-override`, and `--require-scope` refuses 1.0/1.1 bundles.
 - **CLI** (`crates/aegis-verify/tests/cli.rs`): exit codes.
 
 Regenerate fixtures with `python3 fixtures/generate.py <aegis-pqc checkout>` (needs `pqcrypto==1.0.0`). Signing
 keys are temporary; only public fingerprints are kept in `fixtures/trust.json`. The 1.1 fixtures come from
 `<checkout>/.venv/bin/python fixtures/generate_v11.py <aegis-pqc checkout>` (engine branch with `aegis remediate`;
-reuses its recorded-model test helpers, so no network); their key is pinned as `bundle_v11_ml_dsa_65`.
+reuses its recorded-model test helpers, so no network); their key is pinned as `bundle_v11_ml_dsa_65`. The 1.2 fixtures come from `fixtures/generate_v12.py`, run the same way
+from an engine checkout at commit 35e983f; their key is `bundle_v12_ml_dsa_65` and the default pilot scope hash is
+`pilot_scope_v12_sha3`.
 
 ## Status
 

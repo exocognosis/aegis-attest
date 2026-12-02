@@ -26,6 +26,14 @@ inputs:
     description: "Minimum signed mutation_gate.kill_rate, a ratio between 0 and 1 (empty = no minimum)"
     required: false
     default: ""
+  allow-scope-override:
+    description: "`true` to accept a format 1.2 bundle whose signed scope was overridden"
+    required: false
+    default: "false"
+  require-scope:
+    description: "Pilot verification: required format 1.2 scope hash (64 hex); empty = not required"
+    required: false
+    default: ""
 outputs:
   report:
     description: "Path to the JSON verification report"
@@ -48,6 +56,8 @@ runs:
         AV_TRUST: ${{ inputs.trusted-keys }}
         AV_ANY: ${{ inputs.any-verdict }}
         AV_MIN: ${{ inputs.min-mutation-score }}
+        AV_ALLOW_OVERRIDE: ${{ inputs.allow-scope-override }}
+        AV_REQUIRE_SCOPE: ${{ inputs.require-scope }}
       run: |
         set -euo pipefail
         bin="$GITHUB_ACTION_PATH/target/release/aegis-verify"
@@ -61,6 +71,8 @@ runs:
         if [ "$AV_MODE" = bundle ]; then
           [ "$AV_ANY" = true ] && args+=(--any-verdict)
           [ -n "$AV_MIN" ] && args+=(--min-mutation-score "$AV_MIN")
+          [ "$AV_ALLOW_OVERRIDE" = true ] && args+=(--allow-scope-override)
+          [ -n "$AV_REQUIRE_SCOPE" ] && args+=(--require-scope "$AV_REQUIRE_SCOPE")
         fi
         report="$RUNNER_TEMP/aegis-verify-report.json"
         echo "report=$report" >> "$GITHUB_OUTPUT"

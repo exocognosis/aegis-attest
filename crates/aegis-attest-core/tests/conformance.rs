@@ -14,6 +14,8 @@ fn any() -> BundlePolicy {
     BundlePolicy {
         any_verdict: true,
         min_mutation_score: None,
+        allow_scope_override: false,
+        require_scope: None,
     }
 }
 
@@ -44,6 +46,8 @@ fn ship_run_record_and_bare_bundle_verify_under_default_policy() {
     let strict = BundlePolicy {
         any_verdict: false,
         min_mutation_score: Some(1.0),
+        allow_scope_override: false,
+        require_scope: None,
     };
     assert!(verify_bundle(&bytes("run-ship.json"), &bundle_trust(), &strict).ok);
 }

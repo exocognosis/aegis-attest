@@ -9,7 +9,7 @@ anyone can write an independent verifier. Two independent verifiers exist: the P
 and the Rust `aegis-verify` in this repository (pure Rust, no network). Both are checked against the same
 engine-generated fixtures in [`fixtures/`](../fixtures).
 
-Status: **bundle formats 1.0 and 1.1**, **anchor format 2**. Pre-1.0: the format may change between minor releases.
+Status: **bundle formats 1.0, 1.1 and 1.2**, **anchor format 2**. Pre-1.0: the format may change between minor releases.
 
 ## Bundle (format 1.0)
 
@@ -101,6 +101,40 @@ The `mutation_gate` object of a remediation run lists:
 - any `equivalent_mutants`, each with a human justification;
 - the new test files.
 
+## Bundle format 1.2 (eligibility; proposed)
+
+Format 1.2 is format 1.1 plus one signed body field, `eligibility`. `aegis remediate` produces it for every attested
+work item (engine commit 35e983f). The leaves are the same as in 1.1, but each inventory finding now carries a stable `id`.
+
+```
+eligibility = {
+  findings: [{id, rule, pattern}],                             # sorted by id: the findings this work item migrates
+  policy:   {id, language, sha3},                              # sha3 = SHA3-256(canonical_json(policy_definition))
+  scope:    {id, version, sha3, override, override_reason}     # sha3 = SHA3-256(canonical_json(scope_document))
+}
+```
+
+Finding id: `"F1-" + hex(SHA3-256(canonical_json(["aegis-finding-id/1", rule_id, path, symbol, text, ordinal])))[:32]`.
+`override` is true only when the item was outside the pilot scope and the operator passed `--scope-override REASON`;
+the reason is signed. The run record additionally carries `policy_definition` and `scope_document`.
+
+**A verifier checking a 1.2 bundle must** (Rust check names in parentheses):
+- do everything required for 1.1;
+- fail any `bundle_version` it does not know (`known_bundle_version`);
+- require `eligibility` to be an object (`eligibility_present`);
+- require `eligibility.policy.id == subject.policy` (`eligibility_policy_matches_subject`);
+- require a non-empty list of findings whose ids are non-empty and unique (`eligibility_has_findings`);
+- when the run record has an `inventory`, require each eligibility finding to exist there, once, with the same `rule`
+  (`eligibility_findings_in_inventory`);
+- when the run record has `policy_definition`, recompute its hash and match its `id` and `language` (`policy_hash_matches`);
+- when the run record has `scope_document`, recompute its hash and match its `scope` (id) and `version` (`scope_hash_matches`);
+- by default, fail a bundle whose `scope.override` is true (`scope_not_overridden`; accept with `--allow-scope-override`);
+- for pilot verification, accept only a 1.2 bundle whose `eligibility.scope.sha3` equals the published pilot scope hash
+  (`required_scope_matches`, `--require-scope <sha3>`), so a 1.0 or 1.1 bundle cannot stand in for a scoped run.
+
+A bare bundle (no run record) is checked on its signature and the in-bundle rules only; the inventory, policy and
+scope recomputations need the run record, as in the reference verifier.
+
 ## Re-anchor record (format 2)
 
 Countersigns existing evidence under both FIPS 204 and FIPS 205.
@@ -125,8 +159,8 @@ To verify, recompute `payload` from the evidence bytes and the record's time and
 | Covered (tampering fails verification) | Informational only (not signed) |
 |---|---|
 | Every bundle field except `signature` | `signature.backend`, `signature.key_id`, `signature.algorithm`, `signature.signed_message` |
-| `signature.public_key_b64` (via the pinned fingerprint), `signature.signature_b64`, `signature.status` | Run-record fields other than `inventory`, `plan`, `bundle` (`refactor`, `dependency_map`, top-level `mutation_gate`) |
-| `inventory` and `plan` in a run record (via `inventory_hash`, `plan_hash`, `merkle_root`) | Anchor `anchor_version`, `timestamp_source`, `evidence_bytes`, `meaning`, per-signature `standard` and `key_id` |
+| `signature.public_key_b64` (via the pinned fingerprint), `signature.signature_b64`, `signature.status` | Run-record fields other than `inventory`, `plan`, `inference`, `policy_definition`, `scope_document`, `bundle` (`refactor`, `dependency_map`, top-level `mutation_gate`) |
+| `inventory` and `plan` in a run record (via `inventory_hash`, `plan_hash`, `merkle_root`); 1.1+: `inference`; 1.2: `policy_definition`, `scope_document` (via `eligibility.policy.sha3`, `eligibility.scope.sha3`) | Anchor `anchor_version`, `timestamp_source`, `evidence_bytes`, `meaning`, per-signature `standard` and `key_id` |
 | Anchor `payload`, `evidence_sha3_256`, `anchored_at_utc`, `label`, both public keys and signatures, the evidence bytes | |
 
 Policy decisions (`--min-mutation-score`) read only the signed `bundle.mutation_gate`, never the run record's
@@ -139,10 +173,15 @@ and rejects some inputs the Python reference tolerates:
 
 | Input | Python reference | Rust `aegis-verify` |
 |---|---|---|
-| `bundle_version` not `"1.0"` / `"1.1"` or `merkle_tree` != `"RFC6962-SHA3-256"` | not checked | rejected (`format_supported`) |
+| `bundle_version` not `"1.0"` / `"1.1"` / `"1.2"` or `merkle_tree` != `"RFC6962-SHA3-256"` | not checked | rejected (`format_supported`) |
 | `leaf_count` != number of recomputed leaves | not checked | rejected (`leaf_count_matches`) |
 | 1.1: `inference` missing, `null` or not an array | missing = empty list; `null` crashes; an object passes the count check (the Merkle check still fails) | rejected (`inference_leaf_count_matches`, `merkle_root_recomputed_matches`) |
 | 1.1: `inference_leaf_count` not a JSON integer (`3.0`, `true`) | accepted if `==` holds | rejected (`inference_leaf_count_matches`) |
+| 1.2: `eligibility.policy.id` and `subject.policy` both missing | `None == None` passes | rejected (`eligibility_policy_matches_subject`) |
+| 1.2: an eligibility finding id or rule that is empty or not a string | passes if the ids are unique and the lookup matches | rejected (`eligibility_has_findings`) |
+| 1.2: the inventory holds two findings with an eligible id | last one wins | rejected (`eligibility_findings_in_inventory`) |
+| 1.2: `scope.override` neither missing nor a boolean (e.g. `"false"`) | Python truthiness (`"false"` counts as overridden) | counts as overridden (fails closed) |
+| 1.2: `--require-scope` value | any string | must be 64 hex characters (exit 2 otherwise) |
 | Duplicate JSON object keys | last value wins | rejected (parser-differential risk) |
 | `NaN`, `Infinity`, numbers overflowing to infinity, lone UTF-16 surrogates | accepted | rejected |
 | Non-canonical base64 (stray characters, non-zero trailing bits) | accepted (`b64decode` discards junk) | rejected |

@@ -1,4 +1,4 @@
-//! Bundle (formats 1.0 and 1.1) and re-anchor record (format 2) verification.
+//! Bundle (formats 1.0, 1.1 and 1.2) and re-anchor record (format 2) verification.
 //!
 //! Check names match the Python reference verifier (`tools/aegis-verify.py`) so
 //! reports from both can be diffed. Checks this verifier adds on top of the
@@ -16,8 +16,12 @@ pub const BUNDLE_VERSION: &str = "1.0";
 /// Bundle format of remediation runs: 1.0 plus `subject`, `inference_leaf_count`
 /// and one Merkle leaf per inference record.
 pub const BUNDLE_VERSION_1_1: &str = "1.1";
+/// Bundle format of remediation runs with eligibility: 1.1 plus the signed
+/// `eligibility` object (finding ids, policy hash, pilot scope hash and override).
+pub const BUNDLE_VERSION_1_2: &str = "1.2";
 /// Every bundle format this verifier accepts.
-pub const SUPPORTED_BUNDLE_VERSIONS: [&str; 2] = [BUNDLE_VERSION, BUNDLE_VERSION_1_1];
+pub const SUPPORTED_BUNDLE_VERSIONS: [&str; 3] =
+    [BUNDLE_VERSION, BUNDLE_VERSION_1_1, BUNDLE_VERSION_1_2];
 pub const MERKLE_TREE: &str = "RFC6962-SHA3-256";
 pub const SIG_DOMAIN: &[u8] = b"AEGIS-BUNDLE-v1\n";
 pub const ANCHOR_PREFIX: &str = "AEGIS-REANCHOR-1";
@@ -29,6 +33,12 @@ pub struct BundlePolicy {
     pub any_verdict: bool,
     /// Require the SIGNED `mutation_gate.kill_rate` (a ratio in [0, 1]) to be at least this.
     pub min_mutation_score: Option<f64>,
+    /// Accept a 1.2 bundle whose signed `eligibility.scope.override` is true.
+    /// Default: such a bundle fails (reference: `--allow-scope-override`).
+    pub allow_scope_override: bool,
+    /// Pilot verification: require a 1.2 bundle signed under exactly this scope hash
+    /// (64 lowercase hex). 1.0 and 1.1 bundles never match (reference: `--require-scope`).
+    pub require_scope: Option<String>,
 }
 
 /// Outcome of a verification. `ok` is the only field a caller needs to gate on.
@@ -174,7 +184,12 @@ pub fn verify_bundle_value(doc: &Value, trust: &TrustSet, policy: &BundlePolicy)
     let field = |k: &str| b.get(k).and_then(Value::as_str);
 
     let version = field("bundle_version");
-    let v11 = version == Some(BUNDLE_VERSION_1_1);
+    let v12 = version == Some(BUNDLE_VERSION_1_2);
+    let v11 = version == Some(BUNDLE_VERSION_1_1) || v12;
+    r.checks.push((
+        "known_bundle_version",
+        version.is_some_and(|v| SUPPORTED_BUNDLE_VERSIONS.contains(&v)),
+    ));
     r.checks.push((
         "format_supported",
         version.is_some_and(|v| SUPPORTED_BUNDLE_VERSIONS.contains(&v))
@@ -243,7 +258,27 @@ pub fn verify_bundle_value(doc: &Value, trust: &TrustSet, policy: &BundlePolicy)
         }
     }
 
+    let overridden = if v12 {
+        check_eligibility(top, b, is_run, &mut r)
+    } else {
+        false
+    };
+
     r.verdict = field("verdict").map(str::to_owned);
+    if v12 && !policy.allow_scope_override {
+        r.policy.push(("scope_not_overridden", !overridden));
+    }
+    if let Some(want) = &policy.require_scope {
+        let got = b
+            .get("eligibility")
+            .and_then(|e| e.get("scope"))
+            .and_then(|s| s.get("sha3"))
+            .and_then(Value::as_str);
+        r.policy.push((
+            "required_scope_matches",
+            v12 && got.is_some_and(|g| g.eq_ignore_ascii_case(want)),
+        ));
+    }
     if !policy.any_verdict {
         r.policy.push((
             "verdict_is_ship",
@@ -261,6 +296,92 @@ pub fn verify_bundle_value(doc: &Value, trust: &TrustSet, policy: &BundlePolicy)
         ));
     }
     r.finish()
+}
+
+/// Format 1.2 eligibility checks. Returns whether the signed scope was overridden
+/// (fails closed: any `override` value other than a missing field or `false` counts).
+///
+/// Stricter than the reference: ids and rules must be non-empty strings, the policy id
+/// must be a string, and inventory finding ids referenced by eligibility must be unique.
+fn check_eligibility(
+    top: &BTreeMap<String, Value>,
+    b: &BTreeMap<String, Value>,
+    is_run: bool,
+    r: &mut Report,
+) -> bool {
+    let Some(el) = b.get("eligibility").filter(|e| e.as_object().is_some()) else {
+        r.checks.push(("eligibility_present", false));
+        return false;
+    };
+    let pol = el.get("policy");
+    let scope = el.get("scope");
+    let pget = |k: &str| pol.and_then(|p| p.get(k));
+    let sget = |k: &str| scope.and_then(|s| s.get(k));
+    let subject_policy = b.get("subject").and_then(|s| s.get("policy"));
+    r.checks.push((
+        "eligibility_policy_matches_subject",
+        pget("id").and_then(Value::as_str).is_some() && pget("id") == subject_policy,
+    ));
+
+    let findings = el.get("findings").and_then(Value::as_array).unwrap_or(&[]);
+    let pairs: Option<Vec<(&str, &str)>> = findings
+        .iter()
+        .map(|f| {
+            let id = f
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())?;
+            let rule = f
+                .get("rule")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())?;
+            Some((id, rule))
+        })
+        .collect();
+    let unique = pairs.as_ref().is_some_and(|p| {
+        let ids: std::collections::BTreeSet<_> = p.iter().map(|x| x.0).collect();
+        !p.is_empty() && ids.len() == p.len()
+    });
+    r.checks.push(("eligibility_has_findings", unique));
+
+    if is_run {
+        let present = |k: &str| top.get(k).filter(|v| **v != Value::Null);
+        if let Some(inv) = present("inventory") {
+            let inv_findings = inv.get("findings").and_then(Value::as_array).unwrap_or(&[]);
+            let in_inventory = pairs.as_ref().is_some_and(|p| {
+                p.iter().all(|(id, rule)| {
+                    let mut hits = inv_findings
+                        .iter()
+                        .filter(|f| f.get("id").and_then(Value::as_str) == Some(id));
+                    match (hits.next(), hits.next()) {
+                        (Some(f), None) => f.get("rule").and_then(Value::as_str) == Some(rule),
+                        _ => false,
+                    }
+                })
+            });
+            r.checks
+                .push(("eligibility_findings_in_inventory", in_inventory));
+        }
+        if let Some(def) = present("policy_definition") {
+            let ok = Some(merkle::sha3_hex(&def.canonical()).as_str())
+                == pget("sha3").and_then(Value::as_str)
+                && def.get("id").is_some()
+                && def.get("id") == pget("id")
+                && def.get("language").is_some()
+                && def.get("language") == pget("language");
+            r.checks.push(("policy_hash_matches", ok));
+        }
+        if let Some(doc) = present("scope_document") {
+            let ok = Some(merkle::sha3_hex(&doc.canonical()).as_str())
+                == sget("sha3").and_then(Value::as_str)
+                && doc.get("scope").is_some()
+                && doc.get("scope") == sget("id")
+                && doc.get("version").is_some()
+                && doc.get("version") == sget("version");
+            r.checks.push(("scope_hash_matches", ok));
+        }
+    }
+    !matches!(sget("override"), None | Some(Value::Bool(false)))
 }
 
 /// `AEGIS-REANCHOR-1|<sha3 hex>|<anchored_at_utc>|<label>`; `None` if a field contains `|`.

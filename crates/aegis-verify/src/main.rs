@@ -39,6 +39,13 @@ enum Cmd {
         /// Require the signed mutation_gate.kill_rate to be at least RATIO (0.0 to 1.0).
         #[arg(long, value_name = "RATIO")]
         min_mutation_score: Option<f64>,
+        /// Accept a format 1.2 bundle whose signed scope was overridden (default: reject it).
+        #[arg(long)]
+        allow_scope_override: bool,
+        /// Pilot verification: require a format 1.2 bundle signed under exactly this scope hash
+        /// (SHA3-256 of the canonical scope document, 64 hex chars).
+        #[arg(long, value_name = "SCOPE_SHA3")]
+        require_scope: Option<String>,
     },
     /// Verify a re-anchor record against the exact evidence bytes.
     Anchor {
@@ -83,7 +90,16 @@ fn main() -> ExitCode {
             trust,
             any_verdict,
             min_mutation_score,
+            allow_scope_override,
+            require_scope,
         } => {
+            if let Some(sc) = require_scope
+                && (sc.len() != 64 || !sc.bytes().all(|b| b.is_ascii_hexdigit()))
+            {
+                return usage(format!(
+                    "--require-scope must be a 64-hex SHA3-256 scope hash, got {sc:?}"
+                ));
+            }
             if let Some(m) = min_mutation_score
                 && !(0.0..=1.0).contains(m)
             {
@@ -102,6 +118,8 @@ fn main() -> ExitCode {
             let policy = BundlePolicy {
                 any_verdict: *any_verdict,
                 min_mutation_score: *min_mutation_score,
+                allow_scope_override: *allow_scope_override,
+                require_scope: require_scope.as_ref().map(|s| s.to_ascii_lowercase()),
             };
             verify_bundle(&bytes, &trust, &policy)
         }

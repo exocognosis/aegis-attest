@@ -129,3 +129,38 @@ fn usage_errors_are_exit_2() {
         assert_eq!(code, 2, "{args:?}");
     }
 }
+
+#[test]
+fn v12_scope_flags() {
+    let b = fp("bundle_v12_ml_dsa_65");
+    let pilot = fp("pilot_scope_v12_sha3");
+    let run_f = fx("run-remediate-v12.json");
+    let over = fx("run-remediate-v12-override.json");
+    assert_eq!(
+        run(&["bundle", &run_f, "--trust", &b, "--require-scope", &pilot]).0,
+        0
+    );
+    assert_eq!(
+        run(&[
+            "bundle",
+            &run_f,
+            "--trust",
+            &b,
+            "--require-scope",
+            &"ab".repeat(32)
+        ])
+        .0,
+        1
+    );
+    let (code, out) = run(&["bundle", &over, "--trust", &b]);
+    assert_eq!(code, 1);
+    assert!(out.contains("\"scope_not_overridden\": false"), "{out}");
+    assert_eq!(
+        run(&["bundle", &over, "--trust", &b, "--allow-scope-override"]).0,
+        0
+    );
+    assert_eq!(
+        run(&["bundle", &run_f, "--trust", &b, "--require-scope", "abc"]).0,
+        2
+    );
+}

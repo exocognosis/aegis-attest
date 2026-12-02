@@ -15,5 +15,13 @@
     "engine_version": "0.9.0",
     "engine_commit": "befc65ee21d415de6e05e70e2029d9125868c38d",
     "python": "3.12.8"
+  },
+  "bundle_v12_ml_dsa_65": "eba3cfdafee76981b22162f8cbd1e218488ec60dc114066f815da863b5053309",
+  "pilot_scope_v12_sha3": "95dcc28d82318d1977be1fbcfc56123f94848c8a8b6a759085c73afd3848cf99",
+  "generated_by_v12": {
+    "engine": "aegis-pqc",
+    "engine_version": "0.9.0",
+    "engine_commit": "35e983ff36308c7ed6940ece81a2a4e8f72ad578",
+    "python": "3.12.8"
   }
 }
