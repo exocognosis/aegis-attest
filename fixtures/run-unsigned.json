@@ -1,0 +1,147 @@
+{
+  "inventory": {
+    "tool": "aegis-pqc",
+    "version": "0.9.0",
+    "root": "examples/py-token-service",
+    "files_scanned": 1,
+    "lines_scanned": 11,
+    "finding_count": 3,
+    "hndl_exposures": 0,
+    "tnfl_exposures": 3,
+    "tnfl_long_lived": 0,
+    "by_algorithm": {
+      "Ed25519": 3
+    },
+    "nist_ir_8547": {
+      "deprecate_quantum_vulnerable_after": "2030",
+      "disallow_after": "2035"
+    },
+    "findings": [
+      {
+        "rule": "ED25519",
+        "file": "token_service.py",
+        "line": 1,
+        "trust_now_forge_later": true,
+        "tnfl_horizon": "standard",
+        "tnfl_reason": "Classical signature: forgeable after CRQC for any verifier still accepting it.",
+        "language": "Python",
+        "algorithm": "Ed25519",
+        "category": "signature",
+        "severity": 8,
+        "harvest_now_decrypt_later": false,
+        "replacement": "ML-DSA-65 (hybrid Ed25519+ML-DSA during transition)",
+        "standard": "FIPS 204",
+        "snippet": "\"\"\"Token service: classical Ed25519 only. The v0.2 refactor target.\"\"\""
+      },
+      {
+        "rule": "ED25519",
+        "file": "token_service.py",
+        "line": 2,
+        "trust_now_forge_later": true,
+        "tnfl_horizon": "standard",
+        "tnfl_reason": "Classical signature: forgeable after CRQC for any verifier still accepting it.",
+        "language": "Python",
+        "algorithm": "Ed25519",
+        "category": "signature",
+        "severity": 8,
+        "harvest_now_decrypt_later": false,
+        "replacement": "ML-DSA-65 (hybrid Ed25519+ML-DSA during transition)",
+        "standard": "FIPS 204",
+        "snippet": "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey"
+      },
+      {
+        "rule": "ED25519",
+        "file": "token_service.py",
+        "line": 5,
+        "trust_now_forge_later": true,
+        "tnfl_horizon": "standard",
+        "tnfl_reason": "Classical signature: forgeable after CRQC for any verifier still accepting it.",
+        "language": "Python",
+        "algorithm": "Ed25519",
+        "category": "signature",
+        "severity": 8,
+        "harvest_now_decrypt_later": false,
+        "replacement": "ML-DSA-65 (hybrid Ed25519+ML-DSA during transition)",
+        "standard": "FIPS 204",
+        "snippet": "self._sk = private_key or Ed25519PrivateKey.generate()"
+      }
+    ]
+  },
+  "plan": {
+    "phases": [
+      "1. Inventory (done by scanner)",
+      "2. Hybrid migration per algorithm, smallest blast radius first",
+      "3. Mutation-gated verification",
+      "4. Attestation bundle + PR",
+      "5. Pure PQC cutover after interop window"
+    ],
+    "steps": [
+      {
+        "algorithm": "Ed25519",
+        "sites": 3,
+        "replacement": "ML-DSA-65 (hybrid Ed25519+ML-DSA during transition)",
+        "standard": "ML-DSA-65 (FIPS 204)",
+        "risk_axes": [
+          "TNFL"
+        ],
+        "priority": "P1",
+        "tnfl_action": "Hybrid-sign new artifacts; inventory what already-signed evidence must still verify after 2035 and re-anchor that subset.",
+        "approach": "hybrid first (classical + PQC in parallel), differential-test, then pure PQC cutover",
+        "verification": [
+          "differential fuzz vs classical implementation",
+          "mutation gate: tests must fail when PQC fix is reverted",
+          "byte-for-byte behavioral equivalence on non-crypto outputs"
+        ]
+      }
+    ]
+  },
+  "bundle": {
+    "bundle_version": "1.0",
+    "tool": "aegis-pqc",
+    "tool_version": "0.9.0",
+    "created_at_utc": "2026-12-02T01:18:59.881327+00:00",
+    "merkle_tree": "RFC6962-SHA3-256",
+    "merkle_root": "8a745fd38ec53cdabac7ad6a44476fa63ebb2da0b771b7158030d68d83d39f4d",
+    "leaf_count": 4,
+    "plan_hash": "e137af0365f3ecd5109605730abaff86075053dbf8e3d205191ad81a2b06a31e",
+    "inventory_hash": "1d989d78660792f903f83b1966b6d49c951bc33cc628119d5806df3ae968564e",
+    "standards_coverage": {
+      "FIPS 203": "ML-KEM-768 key establishment",
+      "FIPS 204": "ML-DSA-65 signatures + bundle signing",
+      "FIPS 205": "SLH-DSA-SHA2-128f long-lived anchors (see aegis reanchor)"
+    },
+    "mutation_gate": {
+      "total_mutants": 3,
+      "killed": 3,
+      "kill_rate": 1.0,
+      "required_kill_rate": 1.0,
+      "passed": true,
+      "detail": {
+        "baseline_tests_pass": true,
+        "mutants": [
+          {
+            "mutant": "downgrade-strip-ml-dsa-verify",
+            "status": "KILLED"
+          },
+          {
+            "mutant": "bitflip-signature-slice",
+            "status": "KILLED"
+          },
+          {
+            "mutant": "accept-all-verify",
+            "status": "KILLED"
+          }
+        ],
+        "applicable": 3,
+        "killed": 3,
+        "kill_rate": 1.0,
+        "passed": true
+      }
+    },
+    "verdict": "HOLD - bundle unsigned (run `python -m aegis keygen`)",
+    "signature": {
+      "algorithm": "ML-DSA-65 (FIPS 204)",
+      "status": "UNSIGNED - no signing key, run `python -m aegis keygen`"
+    }
+  }
+}

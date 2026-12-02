@@ -1,0 +1,12 @@
+{
+  "bundle_ml_dsa_65": "334d3911e2507af4bfa3e0ca9bc6034a73ab66956cf00c4fb2dd740d62ba0664",
+  "anchor_ml_dsa_65": "9a667e8e3ae4693a07f341280a733e5b80d6bca228db3cb5eeaa7854d8567b7a",
+  "anchor_slh_dsa_sha2_128f": "51d78b46854dde2b88fbf139173ca269d757c58ebe4e53f62cfadf85dee6f91a",
+  "attacker_ml_dsa_65": "7c82a96bd903296d65e85fa1466b46fd5891dac397ecf3bbb7088dcbd7178e90",
+  "generated_by": {
+    "engine": "aegis-pqc",
+    "engine_version": "0.9.0",
+    "engine_commit": "55ee226ca0067d6f9665fbade9025d34c7eb4067",
+    "python": "3.12.8"
+  }
+}

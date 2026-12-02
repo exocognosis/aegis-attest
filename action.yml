@@ -1,0 +1,72 @@
+name: "Aegis Attest Verify"
+description: "Verify an Aegis PQC attestation bundle or re-anchor record (ML-DSA-65 / SLH-DSA, pinned signers). Use as a required PR check."
+branding:
+  icon: "check-circle"
+  color: "purple"
+inputs:
+  mode:
+    description: "`bundle` or `anchor`"
+    required: false
+    default: "bundle"
+  file:
+    description: "Bundle or aegis-run.json (mode=bundle), or anchor record (mode=anchor), relative to the workspace"
+    required: true
+  evidence:
+    description: "Evidence file the anchor countersigns (mode=anchor only)"
+    required: false
+    default: ""
+  trusted-keys:
+    description: "Pinned signer fingerprints (64-hex SHA3-256 of the raw public key), comma or newline separated"
+    required: true
+  any-verdict:
+    description: "`true` to check authenticity only (do not require verdict SHIP)"
+    required: false
+    default: "false"
+  min-mutation-score:
+    description: "Minimum signed mutation_gate.kill_rate, a ratio between 0 and 1 (empty = no minimum)"
+    required: false
+    default: ""
+outputs:
+  report:
+    description: "Path to the JSON verification report"
+    value: ${{ steps.verify.outputs.report }}
+runs:
+  using: "composite"
+  steps:
+    - name: Build aegis-verify
+      shell: bash
+      run: cargo build --release --locked --quiet --manifest-path "$GITHUB_ACTION_PATH/Cargo.toml"
+    - name: Verify
+      id: verify
+      shell: bash
+      # Inputs reach the script only through env vars, never ${{ }} inside `run` (no shell injection).
+      working-directory: ${{ github.workspace }}
+      env:
+        AV_MODE: ${{ inputs.mode }}
+        AV_FILE: ${{ inputs.file }}
+        AV_EVIDENCE: ${{ inputs.evidence }}
+        AV_TRUST: ${{ inputs.trusted-keys }}
+        AV_ANY: ${{ inputs.any-verdict }}
+        AV_MIN: ${{ inputs.min-mutation-score }}
+      run: |
+        set -euo pipefail
+        bin="$GITHUB_ACTION_PATH/target/release/aegis-verify"
+        args=()
+        case "$AV_MODE" in
+          bundle) args=(bundle "$AV_FILE") ;;
+          anchor) args=(anchor "$AV_FILE" "$AV_EVIDENCE") ;;
+          *) echo "::error::mode must be 'bundle' or 'anchor'"; exit 2 ;;
+        esac
+        for fp in $(printf '%s' "$AV_TRUST" | tr ',\n' '  '); do args+=(--trust "$fp"); done
+        if [ "$AV_MODE" = bundle ]; then
+          [ "$AV_ANY" = true ] && args+=(--any-verdict)
+          [ -n "$AV_MIN" ] && args+=(--min-mutation-score "$AV_MIN")
+        fi
+        report="$RUNNER_TEMP/aegis-verify-report.json"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        set +e
+        "$bin" "${args[@]}" | tee "$report"
+        code=${PIPESTATUS[0]}
+        set -e
+        if [ "$code" -eq 0 ]; then echo "::notice::Aegis attestation VERIFIED"; else echo "::error::Aegis attestation FAILED (exit $code)"; fi
+        exit "$code"

@@ -1,0 +1,18 @@
+[package]
+name = "aegis-verify"
+description = "Standalone verifier CLI for Aegis PQC attestation bundles and re-anchor records"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords = ["post-quantum", "attestation", "verifier", "ml-dsa", "slh-dsa"]
+categories = ["cryptography", "command-line-utilities"]
+
+[dependencies]
+aegis-attest-core.workspace = true
+clap.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,58 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88
+      - run: cargo build --workspace --locked
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: fp
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json; t = json.load(open("fixtures/trust.json"))
+          print("bundle=" + t["bundle_ml_dsa_65"])
+          print("anchor=" + t["anchor_ml_dsa_65"] + "," + t["anchor_slh_dsa_sha2_128f"])
+          PY
+      - name: Bundle verifies
+        uses: ./
+        with:
+          file: fixtures/run-ship.json
+          trusted-keys: ${{ steps.fp.outputs.bundle }}
+          min-mutation-score: "1.0"
+      - name: Anchor verifies
+        uses: ./
+        with:
+          mode: anchor
+          file: fixtures/run-ship.json.anchor.json
+          evidence: fixtures/run-ship.json
+          trusted-keys: ${{ steps.fp.outputs.anchor }}
+      - name: Forged bundle must fail
+        id: forged
+        continue-on-error: true
+        uses: ./
+        with:
+          file: fixtures/attack-resigned-own-key.json
+          trusted-keys: ${{ steps.fp.outputs.bundle }}
+      - if: steps.forged.outcome != 'failure'
+        run: echo "::error::forged bundle was accepted" && exit 1
