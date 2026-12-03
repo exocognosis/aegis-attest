@@ -9,7 +9,7 @@ anyone can write an independent verifier. Two independent verifiers exist: the P
 and the Rust `aegis-verify` in this repository (pure Rust, no network). Both are checked against the same
 engine-generated fixtures in [`fixtures/`](../fixtures).
 
-Status: **bundle formats 1.0, 1.1 and 1.2**, **anchor format 2**. Pre-1.0: the format may change between minor releases.
+Status: **bundle formats 1.0, 1.1 and 1.2**, **anchor formats 2 and 3**. Tracks aegis-pqc main at 393eedc. Pre-1.0: the format may change between minor releases.
 
 ## Bundle (format 1.0)
 
@@ -74,7 +74,10 @@ Format 1.1 is format 1.0 plus two body fields and one leaf type. It is produced 
 
 | Field | Meaning |
 |---|---|
-| `subject` | `{repo, work_item, policy, base: {git_commit, tree_sha3}, head: {tree_sha3}}`: what was changed, from which state to which |
+| `subject` | `{repo, work_item, policy, base: {git_commit, tree_sha3}, head: {tree_sha3}, dependencies?}`: what was changed, from which state to which, and against which resolved dependencies |
+
+`subject.dependencies` (optional, `{mode, manifest_sha3, resolved_sha3, package_count}`) is part of the signed body like
+every other field. The verifier does not interpret it; editing it breaks the signature, and adding it is accepted.
 | `inference_leaf_count` | Number of inference records appended to the leaves |
 
 - **`repo`** is the remote URL with any embedded credentials removed, or the directory name. `git_commit` is null unless the target is itself a git repository root.
@@ -104,15 +107,20 @@ The `mutation_gate` object of a remediation run lists:
 ## Bundle format 1.2 (eligibility; proposed)
 
 Format 1.2 is format 1.1 plus one signed body field, `eligibility`. `aegis remediate` produces it for every attested
-work item (engine commit 35e983f). The leaves are the same as in 1.1, but each inventory finding now carries a stable `id`.
+work item. The leaves are the same as in 1.1, but each inventory finding now carries a stable `id`.
 
 ```
 eligibility = {
-  findings: [{id, rule, pattern}],                             # sorted by id: the findings this work item migrates
+  findings: [{id, rule, pattern, role}],                       # sorted by id: the findings this work item migrates
   policy:   {id, language, sha3},                              # sha3 = SHA3-256(canonical_json(policy_definition))
   scope:    {id, version, sha3, override, override_reason}     # sha3 = SHA3-256(canonical_json(scope_document))
 }
 ```
+
+`role` is `"anchor"` (code evidence; `pattern` names the matched policy pattern) or `"companion"` (migrated together with
+an anchor; `pattern` is null). Like the reference, the verifier does not check `role` or `pattern`; both are signed.
+Companions carry the inventory finding's own `rule`, so they pass `eligibility_findings_in_inventory` like anchors
+(test `companion_findings_with_null_pattern_verify`).
 
 Finding id: `"F1-" + hex(SHA3-256(canonical_json(["aegis-finding-id/1", rule_id, path, symbol, text, ordinal])))[:32]`.
 `override` is true only when the item was outside the pilot scope and the operator passed `--scope-override REASON`;
@@ -154,6 +162,60 @@ To verify, recompute `payload` from the evidence bytes and the record's time and
 
 `anchored_at_utc` is the signer's own clock (`timestamp_source` says so). It is not a third-party timestamp.
 
+## Artifact re-anchor record (anchor format 3)
+
+Re-anchors a customer artifact that already carries a detached Ed25519 signature over its exact bytes (reference type:
+a CycloneDX JSON SBOM). Produced by `aegis reanchor-artifact`; verified by `aegis-verify reanchor-artifact`.
+
+```
+statement = {
+  anchor_version: "3",
+  artifact:   {name, media_type, bytes, sha3_256, sha256},
+  classical:  {algorithm: "Ed25519", signed_message: "exact artifact bytes",
+               public_key_b64, key_fingerprint_sha3_256, signature_b64, signature_sha3_256},
+  trust_root: {ml_dsa_65_key_id, slh_dsa_sha2_128f_key_id, from_utc, statement},
+  estate:     {artifact_id | null, key_id | null},
+  anchored_at_utc, timestamp_source
+}
+payload = "AEGIS-REANCHOR-ARTIFACT-3\n" || hex(SHA3-256(canonical_json(statement)))
+record  = {anchor_version: "3", statement, payload,
+           ml_dsa_65: {standard, key_id, public_key_b64, signature_b64},
+           slh_dsa_sha2_128f: {standard, key_id, public_key_b64, signature_b64}}
+```
+
+`trust_root.statement` is fixed text rebuilt by the verifier:
+`From <from_utc>, the ML-DSA-65 key <ml id> and the SLH-DSA-SHA2-128f key <slh id> are the trust root for this
+artifact. The Ed25519 signature by key <classical fp> verified under a pinned key at that time and is kept as history;
+after this time it must not be accepted on its own.` `from_utc` must equal `anchored_at_utc`.
+
+**Two pin sets.** `--trust` / `AEGIS_TRUSTED_KEYS` pin the ML-DSA-65 and SLH-DSA keys. `--classical-trust` /
+`AEGIS_CLASSICAL_TRUSTED_KEYS` pin the Ed25519 key (fingerprint = hex SHA3-256 of the raw 32-byte key). A fingerprint
+given only through `--trust` never counts as a classical pin; without a classical pin the CLI exits 2.
+
+**Checks** (every one is always reported; a missing field fails, never skips): `payload_is_string`, `format_3`
+(record and statement), `payload_recomputed_matches`, `artifact_hash_matches` (SHA3-256, SHA-256, `bytes`),
+`ml_dsa_65_key_pinned`, `ml_dsa_65_key_bound_in_statement`, `ml_dsa_65_valid` and the same three for `slh_dsa`
+(signatures over the recomputed payload), `classical_algorithm_ed25519`, `classical_key_fingerprint_bound`,
+`classical_key_pinned`, `classical_signature_hash_bound`, `classical_signature_still_valid` (re-verified here, never
+taken from the signer), `trust_root_statement_matches`, and with `--anchored-not-after <RFC 3339>`,
+`anchored_not_after_cutoff`.
+
+The distinct domain prefix means a format-2 signature never verifies as format 3 or the other way round. A forgery
+under a *pinned* classical key (stolen key, or a CRQC before the re-anchor) cannot be detected; re-anchor early and
+set `--anchored-not-after`. `anchored_at_utc` is the signer's clock.
+
+## Relying-party policy (verifier flags)
+
+Evaluated over signed fields only, after the signature and pin checks, and reported under `policy`. A bundle without a
+usable mutation gate fails any mutation policy.
+
+| Flag | Check | Rule |
+|---|---|---|
+| `--min-mutation-score F` | `policy_mutation_score` | `killed / (total_mutants - len(equivalent_mutants)) >= F` (0..1); fails if there are no judged mutants or `killed` exceeds them |
+| `--min-mutants N` | `policy_min_mutants` | `total_mutants - len(equivalent_mutants) >= N` |
+| `--max-equivalent N` | `policy_max_equivalent` | `len(equivalent_mutants) <= N` (a gate object without the list has 0) |
+| `--base-commit SHA` | `policy_base_commit` | `subject.base.git_commit` starts with SHA (7 to 64 hex characters, case-insensitive); null or absent fails |
+
 ## What the signatures cover
 
 | Covered (tampering fails verification) | Informational only (not signed) |
@@ -161,9 +223,10 @@ To verify, recompute `payload` from the evidence bytes and the record's time and
 | Every bundle field except `signature` | `signature.backend`, `signature.key_id`, `signature.algorithm`, `signature.signed_message` |
 | `signature.public_key_b64` (via the pinned fingerprint), `signature.signature_b64`, `signature.status` | Run-record fields other than `inventory`, `plan`, `inference`, `policy_definition`, `scope_document`, `bundle` (`refactor`, `dependency_map`, top-level `mutation_gate`) |
 | `inventory` and `plan` in a run record (via `inventory_hash`, `plan_hash`, `merkle_root`); 1.1+: `inference`; 1.2: `policy_definition`, `scope_document` (via `eligibility.policy.sha3`, `eligibility.scope.sha3`) | Anchor `anchor_version`, `timestamp_source`, `evidence_bytes`, `meaning`, per-signature `standard` and `key_id` |
-| Anchor `payload`, `evidence_sha3_256`, `anchored_at_utc`, `label`, both public keys and signatures, the evidence bytes | |
+| Anchor `payload`, `evidence_sha3_256`, `anchored_at_utc`, `label`, both public keys and signatures, the evidence bytes | Anchor format 3: per-signature `standard` and `key_id` |
+| Anchor format 3: the whole `statement` (including `estate` and `timestamp_source`), both PQC keys and signatures, the artifact bytes, and the embedded Ed25519 key and signature (re-verified) | |
 
-Policy decisions (`--min-mutation-score`) read only the signed `bundle.mutation_gate`, never the run record's
+Policy decisions (`--min-mutation-score` and the other policy flags) read only the signed `bundle.mutation_gate`, never the run record's
 top-level copy. The test `informational_fields_are_documented_as_unsigned` pins this boundary.
 
 ## Verifier strictness (Rust `aegis-verify` vs. the Python reference)
@@ -182,6 +245,14 @@ and rejects some inputs the Python reference tolerates:
 | 1.2: the inventory holds two findings with an eligible id | last one wins | rejected (`eligibility_findings_in_inventory`) |
 | 1.2: `scope.override` neither missing nor a boolean (e.g. `"false"`) | Python truthiness (`"false"` counts as overridden) | counts as overridden (fails closed) |
 | 1.2: `--require-scope` value | any string | must be 64 hex characters (exit 2 otherwise) |
+| Policy: `killed` / `total_mutants` not JSON integers (`3.0`, `"3"`) | `int()` coerces | the mutation policies fail |
+| Policy: `equivalent_mutants` neither absent, `null` nor an array | `len()` of whatever it is | the mutation policies fail |
+| Policy: `--base-commit` shorter than 7 or not hex | check fails, exit 1 | exit 2 (usage) |
+| Policy: negative `--min-mutants` / `--max-equivalent` | accepted (`--min-mutants -1` is a no-op) | exit 2 (usage) |
+| Format 3: Ed25519 key or signature of the wrong length, small-order points | rejected by `cryptography` (OpenSSL) | rejected (`verify_strict`; stricter on small-order keys, irrelevant for pinned keys) |
+| Format 3: `artifact.bytes` not a JSON integer | `==` on whatever it is | rejected (`artifact_hash_matches`) |
+| Format 3: `--anchored-not-after` unparseable or without an offset | check fails, exit 1 | exit 2 (usage); accepted form is RFC 3339 with `Z` or `±HH:MM` |
+| Format 3: `payload` present and a string | `payload_is_string` reported only when false | `payload_is_string` always reported |
 | Duplicate JSON object keys | last value wins | rejected (parser-differential risk) |
 | `NaN`, `Infinity`, numbers overflowing to infinity, lone UTF-16 surrogates | accepted | rejected |
 | Non-canonical base64 (stray characters, non-zero trailing bits) | accepted (`b64decode` discards junk) | rejected |
@@ -189,5 +260,3 @@ and rejects some inputs the Python reference tolerates:
 | `\|` inside `anchored_at_utc` | not checked | rejected (only `label` is checked by the reference) |
 | Missing `findings` / `steps` in a run record | crashes (`KeyError`) | check fails, exit 1 |
 | Fingerprint arguments | any string | must be 64 hex characters (the 40-character `key_id` is refused) |
-
-Additional policy: `--min-mutation-score RATIO` (0.0 to 1.0) requires the signed `mutation_gate.kill_rate`.

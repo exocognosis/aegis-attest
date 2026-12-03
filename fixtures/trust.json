@@ -23,5 +23,17 @@
     "engine_version": "0.9.0",
     "engine_commit": "35e983ff36308c7ed6940ece81a2a4e8f72ad578",
     "python": "3.12.8"
+  },
+  "verify_bundle_ml_dsa_65": "fba53adcc3ba60fa5c8840c0ab3955e971ac2a09ca27f8fb17424a197a51b4d6",
+  "verify_scope_sha3": "9bd27be5e842334a1e3a7ceed637c5d977f4f7ee6909860ed332c0f1fa1661fc",
+  "anchor3_ml_dsa_65": "ecea942b8dc1700229a4b8f4ac526019a2690437cb15dc9df2c512fe882bb505",
+  "anchor3_slh_dsa_sha2_128f": "996a61e037a57d53c75c05474ba70e0db9395d110d0727863c0ec697b7f7949a",
+  "anchor3_classical_ed25519": "c72aaa09a63ec1e25c014e7d9ba907b80c98b9b315f0974cf89dacf1e36d4463",
+  "anchor3_rogue_ed25519": "3b299ce52bacd950e2dc585fdd1db26403d545c09983e01bcb15564c4b86e38b",
+  "anchor3_cutoff_utc": "2026-12-03T01:27:09.598582+00:00",
+  "generated_by_main": {
+    "engine": "aegis-pqc",
+    "engine_commit": "393eedc2f08d1f8fc99bd9680cdeead37cbb2e6d",
+    "python": "3.12.8"
   }
 }

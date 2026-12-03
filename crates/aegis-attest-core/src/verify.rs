@@ -31,8 +31,17 @@ pub const ANCHOR_PREFIX: &str = "AEGIS-REANCHOR-1";
 pub struct BundlePolicy {
     /// Accept any verdict (authenticity only). Default: verdict must start with `SHIP`.
     pub any_verdict: bool,
-    /// Require the SIGNED `mutation_gate.kill_rate` (a ratio in [0, 1]) to be at least this.
+    /// Require the signed mutation score, `killed / (total_mutants - len(equivalent_mutants))`,
+    /// to be at least this ratio in [0, 1] (`policy_mutation_score`).
     pub min_mutation_score: Option<f64>,
+    /// Require at least this many judged mutants, `total_mutants - len(equivalent_mutants)`
+    /// (`policy_min_mutants`).
+    pub min_mutants: Option<u64>,
+    /// Allow at most this many human-marked equivalent mutants (`policy_max_equivalent`).
+    pub max_equivalent: Option<u64>,
+    /// Require `subject.base.git_commit` to start with this lowercase hex prefix
+    /// (at least 7 characters; `policy_base_commit`). Format 1.0 bundles have no subject and fail.
+    pub base_commit: Option<String>,
     /// Accept a 1.2 bundle whose signed `eligibility.scope.override` is true.
     /// Default: such a bundle fails (reference: `--allow-scope-override`).
     pub allow_scope_override: bool,
@@ -57,7 +66,7 @@ pub struct Report {
 }
 
 impl Report {
-    fn new(kind: &'static str) -> Self {
+    pub(crate) fn new(kind: &'static str) -> Self {
         Report {
             kind,
             checks: Vec::new(),
@@ -69,13 +78,13 @@ impl Report {
             error: None,
         }
     }
-    fn failed(kind: &'static str, error: String) -> Self {
+    pub(crate) fn failed(kind: &'static str, error: String) -> Self {
         Report {
             error: Some(error),
             ..Report::new(kind)
         }
     }
-    fn finish(mut self) -> Self {
+    pub(crate) fn finish(mut self) -> Self {
         self.authentic = !self.checks.is_empty() && self.checks.iter().all(|(_, ok)| *ok);
         self.ok = self.authentic && self.policy.iter().all(|(_, ok)| *ok);
         self
@@ -285,17 +294,75 @@ pub fn verify_bundle_value(doc: &Value, trust: &TrustSet, policy: &BundlePolicy)
             r.verdict.as_deref().is_some_and(|v| v.starts_with("SHIP")),
         ));
     }
+    relying_party_policy(b, policy, &mut r);
+    r.finish()
+}
+
+/// Signed `mutation_gate`: (killed, total_mutants, number of equivalent mutants).
+/// Counts must be JSON integers; `equivalent_mutants` may be missing or null (0) or an array.
+fn gate_counts(gate: Option<&Value>) -> (Option<i128>, Option<i128>, Option<i128>) {
+    let Some(g) = gate.filter(|g| g.as_object().is_some()) else {
+        return (None, None, None);
+    };
+    let int = |k: &str| match g.get(k) {
+        Some(Value::Int(s)) => s.parse::<i128>().ok(),
+        _ => None,
+    };
+    let eq = match g.get("equivalent_mutants") {
+        None | Some(Value::Null) => Some(0),
+        Some(Value::Array(a)) => Some(a.len() as i128),
+        _ => None,
+    };
+    (int("killed"), int("total_mutants"), eq)
+}
+
+/// `killed / (total_mutants - len(equivalent_mutants))`, or `None` when the gate is
+/// missing, malformed, has no judged mutants, or claims more kills than judged mutants.
+pub fn mutation_score(gate: Option<&Value>) -> Option<f64> {
+    let (Some(killed), Some(total), Some(eq)) = gate_counts(gate) else {
+        return None;
+    };
+    let judged = total - eq;
+    (judged > 0 && (0..=judged).contains(&killed)).then(|| killed as f64 / judged as f64)
+}
+
+/// Relying-party policy flags (reference: PR #29), over signed fields only.
+fn relying_party_policy(b: &BTreeMap<String, Value>, policy: &BundlePolicy, r: &mut Report) {
+    let gate = b.get("mutation_gate");
     if let Some(min) = policy.min_mutation_score {
-        let rate = b
-            .get("mutation_gate")
-            .and_then(|g| g.get("kill_rate"))
-            .and_then(Value::as_f64);
         r.policy.push((
-            "mutation_score_at_least_min",
-            rate.is_some_and(|k| k >= min),
+            "policy_mutation_score",
+            mutation_score(gate).is_some_and(|s| s >= min),
         ));
     }
-    r.finish()
+    let (_, total, eq) = gate_counts(gate);
+    if let Some(max) = policy.max_equivalent {
+        r.policy.push((
+            "policy_max_equivalent",
+            eq.is_some_and(|e| e <= i128::from(max)),
+        ));
+    }
+    if let Some(min) = policy.min_mutants {
+        let judged = match (total, eq) {
+            (Some(t), Some(e)) => t - e,
+            _ => -1,
+        };
+        r.policy
+            .push(("policy_min_mutants", judged >= i128::from(min)));
+    }
+    if let Some(want) = &policy.base_commit {
+        let got = b
+            .get("subject")
+            .and_then(|s| s.get("base"))
+            .and_then(|s| s.get("git_commit"))
+            .and_then(Value::as_str)
+            .map(str::to_ascii_lowercase);
+        let want = want.to_ascii_lowercase();
+        r.policy.push((
+            "policy_base_commit",
+            want.len() >= 7 && got.is_some_and(|g| g.starts_with(&want)),
+        ));
+    }
 }
 
 /// Format 1.2 eligibility checks. Returns whether the signed scope was overridden
