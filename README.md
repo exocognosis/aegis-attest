@@ -86,6 +86,10 @@ anchor modes), `trusted-keys`, `classical-trusted-keys`, `anchored-not-after`, `
 - **Anchor format 3** (`tests/anchor3.rs`): an engine `reanchor-artifact` record on a self-authored CycloneDX SBOM verifies; the
   documented threat cases (unpinned classical key, garbage classical signature) fail on their check; separate pin
   sets, the cutoff, format 2/3 separation, a re-signed edit per check, and about 14,000 tampered inputs, all rejected.
+- **Python vs Rust** (`tests/differential.rs`): 156 cases (formats 1.0 to 1.2, anchor formats 2 and 3, the policy
+  flags, the type-confused format-3 records from the engine's tests, and tampered variants of each). The Python verdicts
+  are recorded from `tools/aegis-verify.py` by `fixtures/differential/record_python.py`; Rust must reach the same
+  verdict on every case, and the same failing checks apart from the documented differences.
 - **CLI** (`crates/aegis-verify/tests/cli.rs`): exit codes.
 
 Regenerate fixtures with `python3 fixtures/generate.py <aegis-pqc checkout>` (needs `pqcrypto==1.0.0`). Signing

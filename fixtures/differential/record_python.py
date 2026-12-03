@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Build the cross-implementation corpus and record the Python reference verdicts.
+
+Usage (needs pqcrypto and cryptography):
+  python3 fixtures/differential/record_python.py <aegis-pqc tree at main> <commit sha>
+
+Writes fixtures/differential/corpus.json: a list of cases, each a base fixture plus a list of
+value-level edits ("ops"), the pins and flags to verify with, and the verdict of the reference
+verifier tools/aegis-verify.py from that engine tree. crates/aegis-attest-core/tests/differential.rs
+applies the same ops and requires the Rust verdict (pass/fail) to equal the recorded one.
+
+Ops: {"set": [path...], "value": v} | {"delete": [path...]} | {"flip_b64": [path...], "bit": n}
+     | {"swap_from": "<fixture>", "path": [path...]} (copy the value at path from another fixture)
+Evidence ops: "evidence_flip_byte": n, "evidence_append": "<text>".
+Pins and scope may be a trust.json role, "@<fixture file>" (first line), or literal hex.
+"""
+import base64, copy, importlib.util, json, os, sys
+
+ENGINE, COMMIT = os.path.abspath(sys.argv[1]), sys.argv[2]
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIX = os.path.dirname(HERE)
+spec = importlib.util.spec_from_file_location("aegis_verify", os.path.join(ENGINE, "tools", "aegis-verify.py"))
+V = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(V)
+TRUST = json.load(open(os.path.join(FIX, "trust.json")))
+
+
+def pin(x):
+    if x.startswith("@"):
+        return open(os.path.join(FIX, x[1:])).read().split()[0].lower()
+    return TRUST.get(x, x).lower()
+
+
+def get(doc, path):
+    for p in path:
+        doc = doc[p]
+    return doc
+
+
+def load(name):
+    with open(os.path.join(FIX, name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def apply(doc, ops):
+    doc = copy.deepcopy(doc)
+    for op in ops:
+        if "set" in op:
+            get(doc, op["set"][:-1])[op["set"][-1]] = copy.deepcopy(op["value"])
+        elif "delete" in op:
+            del get(doc, op["delete"][:-1])[op["delete"][-1]]
+        elif "flip_b64" in op:
+            parent, key = get(doc, op["flip_b64"][:-1]), op["flip_b64"][-1]
+            raw = bytearray(base64.b64decode(parent[key]))
+            raw[op["bit"] // 8] ^= 1 << (op["bit"] % 8)
+            parent[key] = base64.b64encode(bytes(raw)).decode()
+        elif "swap_from" in op:
+            get(doc, op["path"][:-1])[op["path"][-1]] = copy.deepcopy(get(load(op["swap_from"]), op["path"]))
+        else:
+            raise ValueError(op)
+    return doc
+
+
+def evidence(case):
+    if case.get("evidence") is None:
+        return b""
+    with open(os.path.join(FIX, case["evidence"]), "rb") as f:
+        e = bytearray(f.read())
+    if "evidence_flip_byte" in case:
+        e[case["evidence_flip_byte"]] ^= 0x01
+    if "evidence_append" in case:
+        e += case["evidence_append"].encode()
+    return bytes(e)
+
+
+def run(case):
+    doc = apply(load(case["base"]), case.get("ops", []))
+    trusted = {pin(t) for t in case["trust"]}
+    f = case.get("flags", {})
+    if case["kind"] == "bundle":
+        policy = {k: f[k] for k in ("min_mutation_score", "min_mutants", "max_equivalent", "base_commit") if k in f}
+        ok, checks = V.verify_bundle(doc, trusted, f.get("any_verdict", False), f.get("allow_scope_override", False),
+                                     pin(f["require_scope"]) if "require_scope" in f else None, policy)
+    elif case["kind"] == "anchor":
+        ok, checks = V.verify_anchor(doc, evidence(case), trusted)
+    else:
+        ok, checks = V.verify_reanchor_artifact(doc, evidence(case), trusted, {pin(t) for t in case.get("classical", [])},
+                                                f.get("not_after"))
+    # `scope_override` is a flag (True = overridden), not a pass/fail check; `verdict` is a string.
+    out = {"ok": bool(ok), "failed": sorted(k for k, v in checks.items() if v is False and k != "scope_override")}
+    if "scope_override" in checks:
+        out["scope_override"] = checks["scope_override"]
+    return out
+
+
+def cases():
+    out = []
+
+    def add(name, kind, base, trust, ops=(), **kw):
+        out.append({"name": name, "kind": kind, "base": base, "trust": list(trust), "ops": list(ops), **kw})
+
+    B, B11, B12 = ["bundle_ml_dsa_65"], ["bundle_v11_ml_dsa_65"], ["bundle_v12_ml_dsa_65"]
+    VS, SC = ["@verify/trusted-signer.txt"], "@verify/scope-sha3.txt"
+    ANY = {"any_verdict": True}
+    # --- bundle positives and engine-made negatives across formats 1.0 - 1.2
+    add("1.0 ship", "bundle", "run-ship.json", B)
+    add("1.0 bare bundle", "bundle", "bundle-ship.json", B)
+    add("1.0 hold default", "bundle", "run-hold.json", B)
+    add("1.0 hold any-verdict", "bundle", "run-hold.json", B, flags=ANY)
+    add("1.0 inventory-only", "bundle", "run-inventory-only.json", B)
+    add("1.0 canonical stress", "bundle", "run-canonical-stress.json", B, flags=ANY)
+    add("1.0 unsigned", "bundle", "run-unsigned.json", B, flags=ANY)
+    add("1.0 attacker re-signed", "bundle", "attack-resigned-own-key.json", B)
+    add("1.0 attacker re-signed, attacker pinned", "bundle", "attack-resigned-own-key.json", ["attacker_ml_dsa_65"])
+    add("1.1 remediation", "bundle", "run-remediate-v11.json", B11)
+    add("1.1 count mismatch", "bundle", "run-remediate-v11-count-mismatch.json", B11, flags=ANY)
+    add("1.2 (35e983f) run", "bundle", "run-remediate-v12.json", B12)
+    add("1.2 override default", "bundle", "run-remediate-v12-override.json", B12)
+    add("1.2 override allowed", "bundle", "run-remediate-v12-override.json", B12, flags={"allow_scope_override": True})
+    for n in ("ghost-finding", "duplicate-ids", "policy-mismatch", "unknown-version"):
+        add(f"1.2 re-signed {n}", "bundle", f"run-remediate-v12-{n}.json", B12, flags=ANY)
+    # --- examples/verify recipe (aegis-pqc main)
+    add("main good", "bundle", "verify/good/aegis-run.json", VS, flags={"require_scope": SC})
+    add("main good no scope pin", "bundle", "verify/good/aegis-run.json", VS)
+    for n in ("edited-signed-field", "edited-inventory", "edited-scope-document", "unpinned-signer"):
+        add(f"main bad {n}", "bundle", f"verify/bad/{n}.json", VS, flags={"require_scope": SC})
+    add("main good wrong scope", "bundle", "verify/good/aegis-run.json", VS, flags={"require_scope": "ab" * 32})
+    add("main good wrong signer", "bundle", "verify/good/aegis-run.json", B, flags={"require_scope": SC})
+    add("1.1 under require-scope", "bundle", "run-remediate-v11.json", B11, flags={"require_scope": SC})
+    add("1.0 under require-scope", "bundle", "run-ship.json", B, flags={"require_scope": SC})
+    # --- policy flags
+    G = "verify/good/aegis-run.json"
+    for name, fl in [("score 1.0", {"min_mutation_score": 1.0}), ("score 0.5", {"min_mutation_score": 0.5}),
+                     ("min mutants 6", {"min_mutants": 6}), ("min mutants 7", {"min_mutants": 7}),
+                     ("max equivalent 0", {"max_equivalent": 0}), ("base commit null", {"base_commit": "0123456"})]:
+        add(f"policy {name}", "bundle", G, VS, flags=fl)
+    add("policy hold score 0.9", "bundle", "run-hold.json", B, flags={"any_verdict": True, "min_mutation_score": 0.9})
+    add("policy hold score 0.6", "bundle", "run-hold.json", B, flags={"any_verdict": True, "min_mutation_score": 0.6})
+    add("policy inventory-only score", "bundle", "run-inventory-only.json", B, flags={"any_verdict": True, "min_mutation_score": 0.0})
+    add("policy 1.0 base commit", "bundle", "run-ship.json", B, flags={"base_commit": "0123456"})
+    add("policy unsigned top-level gate ignored", "bundle", "run-hold.json", B,
+        [{"set": ["mutation_gate"], "value": {"killed": 9, "total_mutants": 9}}], flags={"any_verdict": True, "min_mutation_score": 0.9})
+    # --- tampered variants of the main good bundle
+    good = load(G)
+    for k in sorted(good["bundle"]):
+        if k == "signature":
+            continue
+        add(f"tamper body {k} set", "bundle", G, VS, [{"set": ["bundle", k], "value": "x"}], flags={"require_scope": SC})
+        add(f"tamper body {k} delete", "bundle", G, VS, [{"delete": ["bundle", k]}], flags={"require_scope": SC})
+    for path, val in [(["bundle", "eligibility", "scope", "override"], True),
+                      (["bundle", "eligibility", "findings", 0, "rule"], "RSA"),
+                      (["bundle", "eligibility", "findings", 0, "role"], "companion"),
+                      (["bundle", "eligibility", "findings", 0, "pattern"], None),
+                      (["bundle", "subject", "base", "git_commit"], "0123456789abcdef"),
+                      (["bundle", "subject", "dependencies"], {"mode": "pinned", "package_count": 1}),
+                      (["bundle", "mutation_gate", "killed"], 5),
+                      (["bundle", "signature", "status"], "UNSIGNED - edited"),
+                      (["inventory", "findings", 0, "rule"], "RSA"),
+                      (["inventory", "findings", 0, "id"], "F1-" + "f" * 32),
+                      (["plan", "steps", 0, "x"], 1),
+                      (["inference", 0, "model_answered"], "other"),
+                      (["policy_definition", "id"], "other"),
+                      (["scope_document", "version"], "9"),
+                      (["scope_document", "companions"], False),
+                      (["bundle", "signature", "backend"], "edited (unsigned field)"),
+                      (["bundle", "signature", "key_id"], "edited (unsigned field)")]:
+        add(f"tamper {'.'.join(map(str, path))}", "bundle", G, VS, [{"set": path, "value": val}], flags={"require_scope": SC})
+    for k in ("inventory", "plan", "inference", "policy_definition", "scope_document"):
+        add(f"run record without {k}", "bundle", G, VS, [{"delete": [k]}], flags={"require_scope": SC})
+    for bit in (0, 7, 1000, 26471):
+        add(f"tamper signature bit {bit}", "bundle", G, VS, [{"flip_b64": ["bundle", "signature", "signature_b64"], "bit": bit}])
+    add("tamper public key bit", "bundle", G, VS, [{"flip_b64": ["bundle", "signature", "public_key_b64"], "bit": 3}])
+    add("transplanted signature", "bundle", G, VS, [{"swap_from": "verify/bad/unpinned-signer.json", "path": ["bundle", "signature"]}])
+    add("eligibility from unpinned run", "bundle", G, VS, [{"swap_from": "verify/bad/unpinned-signer.json", "path": ["bundle", "eligibility"]}])
+    # --- anchor format 2
+    A2 = ["anchor_ml_dsa_65", "anchor_slh_dsa_sha2_128f"]
+    add("f2 run anchor", "anchor", "run-ship.json.anchor.json", A2, evidence="run-ship.json")
+    add("f2 binary anchor", "anchor", "evidence.bin.anchor.json", A2, evidence="evidence.bin")
+    add("f2 empty anchor", "anchor", "empty.anchor.json", A2, evidence=None)
+    add("f2 evidence flipped", "anchor", "evidence.bin.anchor.json", A2, evidence="evidence.bin", evidence_flip_byte=100)
+    add("f2 evidence appended", "anchor", "run-ship.json.anchor.json", A2, evidence="run-ship.json", evidence_append="\n")
+    for field, val in [("label", "other"), ("anchored_at_utc", "2020-01-01T00:00:00+00:00"), ("payload", "x"),
+                       ("evidence_sha3_256", "0" * 64), ("evidence_bytes", 1), ("meaning", "edited (unsigned field)")]:
+        add(f"f2 tamper {field}", "anchor", "evidence.bin.anchor.json", A2, [{"set": [field], "value": val}], evidence="evidence.bin")
+    add("f2 only ml pinned", "anchor", "evidence.bin.anchor.json", ["anchor_ml_dsa_65"], evidence="evidence.bin")
+    add("f2 slh sig bit", "anchor", "evidence.bin.anchor.json", A2,
+        [{"flip_b64": ["slh_dsa_sha2_128f", "signature_b64"], "bit": 5000}], evidence="evidence.bin")
+    add("f3 record into f2", "anchor", "anchor3/good.reanchor.json", ["anchor3_ml_dsa_65", "anchor3_slh_dsa_sha2_128f"],
+        evidence="anchor3/sbom.cdx.json")
+    # --- anchor format 3
+    P3, C3 = ["anchor3_ml_dsa_65", "anchor3_slh_dsa_sha2_128f"], ["anchor3_classical_ed25519"]
+    R, ART = "anchor3/good.reanchor.json", "anchor3/sbom.cdx.json"
+    cut = TRUST["anchor3_cutoff_utc"]
+
+    def a3(name, ops=(), trust=P3, classical=C3, base=R, ev=ART, **kw):
+        add(name, "reanchor", base, trust, ops, classical=list(classical), evidence=ev, **kw)
+
+    a3("f3 good")
+    a3("f3 good at cutoff", flags={"not_after": cut})
+    a3("f3 good Z cutoff 2999", flags={"not_after": "2999-01-01T00:00:00Z"})
+    a3("f3 after cutoff", flags={"not_after": "2020-01-01T00:00:00Z"})
+    a3("f3 unpinned classical key", base="anchor3/bad-unpinned-classical.json")
+    a3("f3 garbage classical signature", base="anchor3/bad-garbage-classical.json")
+    a3("f3 rogue key pinned", base="anchor3/bad-unpinned-classical.json", classical=["anchor3_rogue_ed25519"])
+    a3("f3 classical pin only via --trust", trust=P3 + C3, classical=[])
+    a3("f3 only ml pinned", trust=["anchor3_ml_dsa_65"])
+    a3("f3 artifact flipped", evidence_flip_byte=10)
+    a3("f3 artifact appended", evidence_append=" ")
+    a3("f2 anchor into f3", base="evidence.bin.anchor.json", ev="evidence.bin", trust=A2)
+    for mut_name, ops in [
+        ("payload null", [{"set": ["payload"], "value": None}]),
+        ("artifact not object", [{"set": ["statement", "artifact"], "value": "x"}]),
+        ("trust_root list", [{"set": ["statement", "trust_root"], "value": []}]),
+        ("classical null", [{"set": ["statement", "classical"], "value": None}]),
+        ("statement list", [{"set": ["statement"], "value": [1, 2]}]),
+        ("ml_dsa_65 string", [{"set": ["ml_dsa_65"], "value": "nope"}]),
+        ("anchored_at_utc int", [{"set": ["statement", "anchored_at_utc"], "value": 12345}]),
+    ]:
+        a3(f"f3 type-confused {mut_name}", ops, flags={"not_after": "2999-01-01T00:00:00Z"})
+    rec = load(R)
+    for sub in ("artifact", "classical", "trust_root", "estate"):
+        for k in sorted(rec["statement"][sub]):
+            a3(f"f3 tamper statement.{sub}.{k}", [{"set": ["statement", sub, k], "value": "edited"}])
+    for k in ("anchor_version", "anchored_at_utc", "timestamp_source"):
+        a3(f"f3 tamper statement.{k}", [{"set": ["statement", k], "value": "edited"}])
+    a3("f3 tamper record anchor_version", [{"set": ["anchor_version"], "value": "2"}])
+    a3("f3 classical signature bit", [{"flip_b64": ["statement", "classical", "signature_b64"], "bit": 9}])
+    a3("f3 ml signature bit", [{"flip_b64": ["ml_dsa_65", "signature_b64"], "bit": 77}])
+    a3("f3 slh public key bit", [{"flip_b64": ["slh_dsa_sha2_128f", "public_key_b64"], "bit": 1}])
+    a3("f3 unsigned key_id edit", [{"set": ["ml_dsa_65", "key_id"], "value": "edited (unsigned field)"}])
+    return out
+
+
+def main():
+    corpus = []
+    for c in cases():
+        try:
+            c["python"] = run(c)
+        except Exception as e:  # the reference CLI would exit 1 with a traceback: a rejection, not a verdict
+            c["python"] = {"ok": False, "failed": [], "crashed": f"{type(e).__name__}: {e}"}
+        corpus.append(c)
+    meta = {"engine": "aegis-pqc", "engine_commit": COMMIT, "verifier": "tools/aegis-verify.py",
+            "cases": len(corpus), "python_accepted": sum(c["python"]["ok"] for c in corpus),
+            "python_crashed": [c["name"] for c in corpus if "crashed" in c["python"]]}
+    with open(os.path.join(HERE, "corpus.json"), "w", encoding="utf-8") as f:
+        json.dump({"meta": meta, "cases": corpus}, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+    print(meta)
+
+
+if __name__ == "__main__":
+    main()

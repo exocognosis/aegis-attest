@@ -229,6 +229,20 @@ usable mutation gate fails any mutation policy.
 Policy decisions (`--min-mutation-score` and the other policy flags) read only the signed `bundle.mutation_gate`, never the run record's
 top-level copy. The test `informational_fields_are_documented_as_unsigned` pins this boundary.
 
+## Agreement with the Python reference
+
+`crates/aegis-attest-core/tests/differential.rs` replays 156 cases recorded from `tools/aegis-verify.py` (aegis-pqc
+393eedc; the verifier, this spec's source, `examples/verify` and `aegis/reanchor_artifact.py` are unchanged through
+d2f2915). Rust and Python reach the same verdict on all of them. The failing check names also match, except:
+
+- Rust-only checks: `format_supported` and `leaf_count_matches` (stricter, below); `verdict_is_ship` (Python keeps the
+  verdict as a string and decides on it outside `checks`); `scope_not_overridden`, which is Python's
+  `scope_override: true` inverted into a policy check.
+- Format 3: when one classical decode step raises, Python marks every `classical_*` check false; Rust evaluates each
+  independently (the verdict is the same, because `classical_signature_still_valid` fails in both).
+- Two inputs crash the Python reference with a traceback (exit 1), where Rust fails cleanly: a non-object
+  `eligibility` with `--require-scope`, and a non-object `subject` in a 1.2 bundle.
+
 ## Verifier strictness (Rust `aegis-verify` vs. the Python reference)
 
 The Rust verifier accepts every record the engine produces (see `crates/aegis-attest-core/tests/conformance.rs`)

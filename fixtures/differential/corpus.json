@@ -1,0 +1,3836 @@
+{
+ "meta": {
+  "engine": "aegis-pqc",
+  "engine_commit": "393eedc2f08d1f8fc99bd9680cdeead37cbb2e6d",
+  "verifier": "tools/aegis-verify.py",
+  "cases": 156,
+  "python_accepted": 32,
+  "python_crashed": [
+   "tamper body eligibility set",
+   "tamper body subject set"
+  ]
+ },
+ "cases": [
+  {
+   "name": "1.0 ship",
+   "kind": "bundle",
+   "base": "run-ship.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "1.0 bare bundle",
+   "kind": "bundle",
+   "base": "bundle-ship.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "1.0 hold default",
+   "kind": "bundle",
+   "base": "run-hold.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": false,
+    "failed": []
+   }
+  },
+  {
+   "name": "1.0 hold any-verdict",
+   "kind": "bundle",
+   "base": "run-hold.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true
+   },
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "1.0 inventory-only",
+   "kind": "bundle",
+   "base": "run-inventory-only.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": false,
+    "failed": []
+   }
+  },
+  {
+   "name": "1.0 canonical stress",
+   "kind": "bundle",
+   "base": "run-canonical-stress.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true
+   },
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "1.0 unsigned",
+   "kind": "bundle",
+   "base": "run-unsigned.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "signed",
+     "signer_pinned"
+    ]
+   }
+  },
+  {
+   "name": "1.0 attacker re-signed",
+   "kind": "bundle",
+   "base": "attack-resigned-own-key.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": false,
+    "failed": [
+     "signer_pinned"
+    ]
+   }
+  },
+  {
+   "name": "1.0 attacker re-signed, attacker pinned",
+   "kind": "bundle",
+   "base": "attack-resigned-own-key.json",
+   "trust": [
+    "attacker_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "1.1 remediation",
+   "kind": "bundle",
+   "base": "run-remediate-v11.json",
+   "trust": [
+    "bundle_v11_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "1.1 count mismatch",
+   "kind": "bundle",
+   "base": "run-remediate-v11-count-mismatch.json",
+   "trust": [
+    "bundle_v11_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "inference_leaf_count_matches"
+    ]
+   }
+  },
+  {
+   "name": "1.2 (35e983f) run",
+   "kind": "bundle",
+   "base": "run-remediate-v12.json",
+   "trust": [
+    "bundle_v12_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.2 override default",
+   "kind": "bundle",
+   "base": "run-remediate-v12-override.json",
+   "trust": [
+    "bundle_v12_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": false,
+    "failed": [],
+    "scope_override": true
+   }
+  },
+  {
+   "name": "1.2 override allowed",
+   "kind": "bundle",
+   "base": "run-remediate-v12-override.json",
+   "trust": [
+    "bundle_v12_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "allow_scope_override": true
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": true
+   }
+  },
+  {
+   "name": "1.2 re-signed ghost-finding",
+   "kind": "bundle",
+   "base": "run-remediate-v12-ghost-finding.json",
+   "trust": [
+    "bundle_v12_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "eligibility_findings_in_inventory"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.2 re-signed duplicate-ids",
+   "kind": "bundle",
+   "base": "run-remediate-v12-duplicate-ids.json",
+   "trust": [
+    "bundle_v12_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "eligibility_has_findings"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.2 re-signed policy-mismatch",
+   "kind": "bundle",
+   "base": "run-remediate-v12-policy-mismatch.json",
+   "trust": [
+    "bundle_v12_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "eligibility_policy_matches_subject",
+     "policy_hash_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.2 re-signed unknown-version",
+   "kind": "bundle",
+   "base": "run-remediate-v12-unknown-version.json",
+   "trust": [
+    "bundle_v12_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "known_bundle_version",
+     "merkle_root_recomputed_matches"
+    ]
+   }
+  },
+  {
+   "name": "main good",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "main good no scope pin",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "main bad edited-signed-field",
+   "kind": "bundle",
+   "base": "verify/bad/edited-signed-field.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "main bad edited-inventory",
+   "kind": "bundle",
+   "base": "verify/bad/edited-inventory.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "inventory_hash_matches",
+     "merkle_root_recomputed_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "main bad edited-scope-document",
+   "kind": "bundle",
+   "base": "verify/bad/edited-scope-document.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "scope_hash_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "main bad unpinned-signer",
+   "kind": "bundle",
+   "base": "verify/bad/unpinned-signer.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "signer_pinned"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "main good wrong scope",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "abababababababababababababababababababababababababababababababab"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "required_scope_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "main good wrong signer",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "signer_pinned"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.1 under require-scope",
+   "kind": "bundle",
+   "base": "run-remediate-v11.json",
+   "trust": [
+    "bundle_v11_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "required_scope_matches"
+    ]
+   }
+  },
+  {
+   "name": "1.0 under require-scope",
+   "kind": "bundle",
+   "base": "run-ship.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "required_scope_matches"
+    ]
+   }
+  },
+  {
+   "name": "policy score 1.0",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "flags": {
+    "min_mutation_score": 1.0
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "policy score 0.5",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "flags": {
+    "min_mutation_score": 0.5
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "policy min mutants 6",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "flags": {
+    "min_mutants": 6
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "policy min mutants 7",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "flags": {
+    "min_mutants": 7
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_min_mutants"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "policy max equivalent 0",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "flags": {
+    "max_equivalent": 0
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "policy base commit null",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [],
+   "flags": {
+    "base_commit": "0123456"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_base_commit"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "policy hold score 0.9",
+   "kind": "bundle",
+   "base": "run-hold.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true,
+    "min_mutation_score": 0.9
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_mutation_score"
+    ]
+   }
+  },
+  {
+   "name": "policy hold score 0.6",
+   "kind": "bundle",
+   "base": "run-hold.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true,
+    "min_mutation_score": 0.6
+   },
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "policy inventory-only score",
+   "kind": "bundle",
+   "base": "run-inventory-only.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true,
+    "min_mutation_score": 0.0
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_mutation_score"
+    ]
+   }
+  },
+  {
+   "name": "policy 1.0 base commit",
+   "kind": "bundle",
+   "base": "run-ship.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "base_commit": "0123456"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_base_commit"
+    ]
+   }
+  },
+  {
+   "name": "policy unsigned top-level gate ignored",
+   "kind": "bundle",
+   "base": "run-hold.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "mutation_gate"
+     ],
+     "value": {
+      "killed": 9,
+      "total_mutants": 9
+     }
+    }
+   ],
+   "flags": {
+    "any_verdict": true,
+    "min_mutation_score": 0.9
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_mutation_score"
+    ]
+   }
+  },
+  {
+   "name": "tamper body bundle_version set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "known_bundle_version",
+     "merkle_root_recomputed_matches",
+     "ml_dsa_65_signature_over_bundle",
+     "required_scope_matches"
+    ]
+   }
+  },
+  {
+   "name": "tamper body bundle_version delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "bundle_version"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "known_bundle_version",
+     "merkle_root_recomputed_matches",
+     "ml_dsa_65_signature_over_bundle",
+     "required_scope_matches"
+    ]
+   }
+  },
+  {
+   "name": "tamper body created_at_utc set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "created_at_utc"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body created_at_utc delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "created_at_utc"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body eligibility set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "eligibility"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [],
+    "crashed": "AttributeError: 'str' object has no attribute 'get'"
+   }
+  },
+  {
+   "name": "tamper body eligibility delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "eligibility"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "eligibility_present",
+     "ml_dsa_65_signature_over_bundle",
+     "required_scope_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body inference_leaf_count set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "inference_leaf_count"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "inference_leaf_count_matches",
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body inference_leaf_count delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "inference_leaf_count"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "inference_leaf_count_matches",
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body inventory_hash set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "inventory_hash"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "inventory_hash_matches",
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body inventory_hash delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "inventory_hash"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "inventory_hash_matches",
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body leaf_count set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "leaf_count"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body leaf_count delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "leaf_count"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body merkle_root set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "merkle_root"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "merkle_root_recomputed_matches",
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body merkle_root delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "merkle_root"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "merkle_root_recomputed_matches",
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body merkle_tree set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "merkle_tree"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body merkle_tree delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "merkle_tree"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body mutation_gate set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "mutation_gate"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body mutation_gate delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "mutation_gate"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body plan_hash set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "plan_hash"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "plan_hash_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body plan_hash delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "plan_hash"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "plan_hash_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body standards_coverage set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "standards_coverage"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body standards_coverage delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "standards_coverage"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body subject set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "subject"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [],
+    "crashed": "AttributeError: 'str' object has no attribute 'get'"
+   }
+  },
+  {
+   "name": "tamper body subject delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "subject"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "eligibility_policy_matches_subject",
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body tool set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "tool"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body tool delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "tool"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body tool_version set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "tool_version"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body tool_version delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "tool_version"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body verdict set",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "verdict"
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper body verdict delete",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "verdict"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper bundle.eligibility.scope.override",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "eligibility",
+      "scope",
+      "override"
+     ],
+     "value": true
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": true
+   }
+  },
+  {
+   "name": "tamper bundle.eligibility.findings.0.rule",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "eligibility",
+      "findings",
+      0,
+      "rule"
+     ],
+     "value": "RSA"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "eligibility_findings_in_inventory",
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper bundle.eligibility.findings.0.role",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "eligibility",
+      "findings",
+      0,
+      "role"
+     ],
+     "value": "companion"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper bundle.eligibility.findings.0.pattern",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "eligibility",
+      "findings",
+      0,
+      "pattern"
+     ],
+     "value": null
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper bundle.subject.base.git_commit",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "subject",
+      "base",
+      "git_commit"
+     ],
+     "value": "0123456789abcdef"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper bundle.subject.dependencies",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "subject",
+      "dependencies"
+     ],
+     "value": {
+      "mode": "pinned",
+      "package_count": 1
+     }
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper bundle.mutation_gate.killed",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "mutation_gate",
+      "killed"
+     ],
+     "value": 5
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper bundle.signature.status",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "signature",
+      "status"
+     ],
+     "value": "UNSIGNED - edited"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "signed"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper inventory.findings.0.rule",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "inventory",
+      "findings",
+      0,
+      "rule"
+     ],
+     "value": "RSA"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "inventory_hash_matches",
+     "merkle_root_recomputed_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper inventory.findings.0.id",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "inventory",
+      "findings",
+      0,
+      "id"
+     ],
+     "value": "F1-ffffffffffffffffffffffffffffffff"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "inventory_hash_matches",
+     "merkle_root_recomputed_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper plan.steps.0.x",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "plan",
+      "steps",
+      0,
+      "x"
+     ],
+     "value": 1
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "merkle_root_recomputed_matches",
+     "plan_hash_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper inference.0.model_answered",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "inference",
+      0,
+      "model_answered"
+     ],
+     "value": "other"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "merkle_root_recomputed_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper policy_definition.id",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "policy_definition",
+      "id"
+     ],
+     "value": "other"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_hash_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper scope_document.version",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "scope_document",
+      "version"
+     ],
+     "value": "9"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "scope_hash_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper scope_document.companions",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "scope_document",
+      "companions"
+     ],
+     "value": false
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "scope_hash_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper bundle.signature.backend",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "signature",
+      "backend"
+     ],
+     "value": "edited (unsigned field)"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper bundle.signature.key_id",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "signature",
+      "key_id"
+     ],
+     "value": "edited (unsigned field)"
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "run record without inventory",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "inventory"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "run record without plan",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "plan"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "run record without inference",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "inference"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "inference_leaf_count_matches",
+     "merkle_root_recomputed_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "run record without policy_definition",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "policy_definition"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "run record without scope_document",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "scope_document"
+     ]
+    }
+   ],
+   "flags": {
+    "require_scope": "@verify/scope-sha3.txt"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper signature bit 0",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "flip_b64": [
+      "bundle",
+      "signature",
+      "signature_b64"
+     ],
+     "bit": 0
+    }
+   ],
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper signature bit 7",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "flip_b64": [
+      "bundle",
+      "signature",
+      "signature_b64"
+     ],
+     "bit": 7
+    }
+   ],
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper signature bit 1000",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "flip_b64": [
+      "bundle",
+      "signature",
+      "signature_b64"
+     ],
+     "bit": 1000
+    }
+   ],
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper signature bit 26471",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "flip_b64": [
+      "bundle",
+      "signature",
+      "signature_b64"
+     ],
+     "bit": 26471
+    }
+   ],
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "tamper public key bit",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "flip_b64": [
+      "bundle",
+      "signature",
+      "public_key_b64"
+     ],
+     "bit": 3
+    }
+   ],
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "signer_pinned"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "transplanted signature",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "swap_from": "verify/bad/unpinned-signer.json",
+     "path": [
+      "bundle",
+      "signature"
+     ]
+    }
+   ],
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "signer_pinned"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "eligibility from unpinned run",
+   "kind": "bundle",
+   "base": "verify/good/aegis-run.json",
+   "trust": [
+    "@verify/trusted-signer.txt"
+   ],
+   "ops": [
+    {
+     "swap_from": "verify/bad/unpinned-signer.json",
+     "path": [
+      "bundle",
+      "eligibility"
+     ]
+    }
+   ],
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "f2 run anchor",
+   "kind": "anchor",
+   "base": "run-ship.json.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "evidence": "run-ship.json",
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "f2 binary anchor",
+   "kind": "anchor",
+   "base": "evidence.bin.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "evidence": "evidence.bin",
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "f2 empty anchor",
+   "kind": "anchor",
+   "base": "empty.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "evidence": null,
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "f2 evidence flipped",
+   "kind": "anchor",
+   "base": "evidence.bin.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "evidence": "evidence.bin",
+   "evidence_flip_byte": 100,
+   "python": {
+    "ok": false,
+    "failed": [
+     "evidence_hash_matches",
+     "ml_dsa_65_valid",
+     "payload_binds_evidence",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f2 evidence appended",
+   "kind": "anchor",
+   "base": "run-ship.json.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "evidence": "run-ship.json",
+   "evidence_append": "\n",
+   "python": {
+    "ok": false,
+    "failed": [
+     "evidence_hash_matches",
+     "ml_dsa_65_valid",
+     "payload_binds_evidence",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f2 tamper label",
+   "kind": "anchor",
+   "base": "evidence.bin.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "label"
+     ],
+     "value": "other"
+    }
+   ],
+   "evidence": "evidence.bin",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_valid",
+     "payload_binds_evidence",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f2 tamper anchored_at_utc",
+   "kind": "anchor",
+   "base": "evidence.bin.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "anchored_at_utc"
+     ],
+     "value": "2020-01-01T00:00:00+00:00"
+    }
+   ],
+   "evidence": "evidence.bin",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_valid",
+     "payload_binds_evidence",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f2 tamper payload",
+   "kind": "anchor",
+   "base": "evidence.bin.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "payload"
+     ],
+     "value": "x"
+    }
+   ],
+   "evidence": "evidence.bin",
+   "python": {
+    "ok": false,
+    "failed": [
+     "payload_binds_evidence"
+    ]
+   }
+  },
+  {
+   "name": "f2 tamper evidence_sha3_256",
+   "kind": "anchor",
+   "base": "evidence.bin.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "evidence_sha3_256"
+     ],
+     "value": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   ],
+   "evidence": "evidence.bin",
+   "python": {
+    "ok": false,
+    "failed": [
+     "evidence_hash_matches"
+    ]
+   }
+  },
+  {
+   "name": "f2 tamper evidence_bytes",
+   "kind": "anchor",
+   "base": "evidence.bin.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "evidence_bytes"
+     ],
+     "value": 1
+    }
+   ],
+   "evidence": "evidence.bin",
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "f2 tamper meaning",
+   "kind": "anchor",
+   "base": "evidence.bin.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "meaning"
+     ],
+     "value": "edited (unsigned field)"
+    }
+   ],
+   "evidence": "evidence.bin",
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "f2 only ml pinned",
+   "kind": "anchor",
+   "base": "evidence.bin.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65"
+   ],
+   "ops": [],
+   "evidence": "evidence.bin",
+   "python": {
+    "ok": false,
+    "failed": [
+     "slh_dsa_key_trusted"
+    ]
+   }
+  },
+  {
+   "name": "f2 slh sig bit",
+   "kind": "anchor",
+   "base": "evidence.bin.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "flip_b64": [
+      "slh_dsa_sha2_128f",
+      "signature_b64"
+     ],
+     "bit": 5000
+    }
+   ],
+   "evidence": "evidence.bin",
+   "python": {
+    "ok": false,
+    "failed": [
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 record into f2",
+   "kind": "anchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "evidence_hash_matches",
+     "ml_dsa_65_valid",
+     "payload_binds_evidence",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 good",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "f3 good at cutoff",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "flags": {
+    "not_after": "2026-12-03T01:27:09.598582+00:00"
+   },
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "f3 good Z cutoff 2999",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "flags": {
+    "not_after": "2999-01-01T00:00:00Z"
+   },
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "f3 after cutoff",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "flags": {
+    "not_after": "2020-01-01T00:00:00Z"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "anchored_not_after_cutoff"
+    ]
+   }
+  },
+  {
+   "name": "f3 unpinned classical key",
+   "kind": "reanchor",
+   "base": "anchor3/bad-unpinned-classical.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "classical_key_pinned"
+    ]
+   }
+  },
+  {
+   "name": "f3 garbage classical signature",
+   "kind": "reanchor",
+   "base": "anchor3/bad-garbage-classical.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "classical_signature_still_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 rogue key pinned",
+   "kind": "reanchor",
+   "base": "anchor3/bad-unpinned-classical.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "classical": [
+    "anchor3_rogue_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  },
+  {
+   "name": "f3 classical pin only via --trust",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f",
+    "anchor3_classical_ed25519"
+   ],
+   "ops": [],
+   "classical": [],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "classical_key_pinned"
+    ]
+   }
+  },
+  {
+   "name": "f3 only ml pinned",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65"
+   ],
+   "ops": [],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "slh_dsa_key_pinned"
+    ]
+   }
+  },
+  {
+   "name": "f3 artifact flipped",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "evidence_flip_byte": 10,
+   "python": {
+    "ok": false,
+    "failed": [
+     "artifact_hash_matches",
+     "classical_signature_still_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 artifact appended",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "evidence_append": " ",
+   "python": {
+    "ok": false,
+    "failed": [
+     "artifact_hash_matches",
+     "classical_signature_still_valid"
+    ]
+   }
+  },
+  {
+   "name": "f2 anchor into f3",
+   "kind": "reanchor",
+   "base": "evidence.bin.anchor.json",
+   "trust": [
+    "anchor_ml_dsa_65",
+    "anchor_slh_dsa_sha2_128f"
+   ],
+   "ops": [],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "evidence.bin",
+   "python": {
+    "ok": false,
+    "failed": [
+     "format_3"
+    ]
+   }
+  },
+  {
+   "name": "f3 type-confused payload null",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "payload"
+     ],
+     "value": null
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "flags": {
+    "not_after": "2999-01-01T00:00:00Z"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "payload_is_string",
+     "payload_recomputed_matches"
+    ]
+   }
+  },
+  {
+   "name": "f3 type-confused artifact not object",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "artifact"
+     ],
+     "value": "x"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "flags": {
+    "not_after": "2999-01-01T00:00:00Z"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "artifact_hash_matches",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 type-confused trust_root list",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "trust_root"
+     ],
+     "value": []
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "flags": {
+    "not_after": "2999-01-01T00:00:00Z"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_key_bound_in_statement",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_key_bound_in_statement",
+     "slh_dsa_valid",
+     "trust_root_statement_matches"
+    ]
+   }
+  },
+  {
+   "name": "f3 type-confused classical null",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "classical"
+     ],
+     "value": null
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "flags": {
+    "not_after": "2999-01-01T00:00:00Z"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "classical_algorithm_ed25519",
+     "classical_key_fingerprint_bound",
+     "classical_key_pinned",
+     "classical_signature_hash_bound",
+     "classical_signature_still_valid",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid",
+     "trust_root_statement_matches"
+    ]
+   }
+  },
+  {
+   "name": "f3 type-confused statement list",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement"
+     ],
+     "value": [
+      1,
+      2
+     ]
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "flags": {
+    "not_after": "2999-01-01T00:00:00Z"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "format_3"
+    ]
+   }
+  },
+  {
+   "name": "f3 type-confused ml_dsa_65 string",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "ml_dsa_65"
+     ],
+     "value": "nope"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "flags": {
+    "not_after": "2999-01-01T00:00:00Z"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_key_bound_in_statement",
+     "ml_dsa_65_key_pinned",
+     "ml_dsa_65_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 type-confused anchored_at_utc int",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "anchored_at_utc"
+     ],
+     "value": 12345
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "flags": {
+    "not_after": "2999-01-01T00:00:00Z"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "anchored_not_after_cutoff",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid",
+     "trust_root_statement_matches"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.artifact.bytes",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "artifact",
+      "bytes"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "artifact_hash_matches",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.artifact.media_type",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "artifact",
+      "media_type"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.artifact.name",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "artifact",
+      "name"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.artifact.sha256",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "artifact",
+      "sha256"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "artifact_hash_matches",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.artifact.sha3_256",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "artifact",
+      "sha3_256"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "artifact_hash_matches",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.classical.algorithm",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "classical",
+      "algorithm"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "classical_algorithm_ed25519",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.classical.key_fingerprint_sha3_256",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "classical",
+      "key_fingerprint_sha3_256"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "classical_key_fingerprint_bound",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid",
+     "trust_root_statement_matches"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.classical.public_key_b64",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "classical",
+      "public_key_b64"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "classical_algorithm_ed25519",
+     "classical_key_fingerprint_bound",
+     "classical_key_pinned",
+     "classical_signature_hash_bound",
+     "classical_signature_still_valid",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.classical.signature_b64",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "classical",
+      "signature_b64"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "classical_algorithm_ed25519",
+     "classical_key_fingerprint_bound",
+     "classical_key_pinned",
+     "classical_signature_hash_bound",
+     "classical_signature_still_valid",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.classical.signature_sha3_256",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "classical",
+      "signature_sha3_256"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "classical_signature_hash_bound",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.classical.signed_message",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "classical",
+      "signed_message"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "classical_algorithm_ed25519",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.trust_root.from_utc",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "trust_root",
+      "from_utc"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid",
+     "trust_root_statement_matches"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.trust_root.ml_dsa_65_key_id",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "trust_root",
+      "ml_dsa_65_key_id"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_key_bound_in_statement",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid",
+     "trust_root_statement_matches"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.trust_root.slh_dsa_sha2_128f_key_id",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "trust_root",
+      "slh_dsa_sha2_128f_key_id"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_key_bound_in_statement",
+     "slh_dsa_valid",
+     "trust_root_statement_matches"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.trust_root.statement",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "trust_root",
+      "statement"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid",
+     "trust_root_statement_matches"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.estate.artifact_id",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "estate",
+      "artifact_id"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.estate.key_id",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "estate",
+      "key_id"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.anchor_version",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "anchor_version"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "format_3",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.anchored_at_utc",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "anchored_at_utc"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid",
+     "trust_root_statement_matches"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper statement.timestamp_source",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "statement",
+      "timestamp_source"
+     ],
+     "value": "edited"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 tamper record anchor_version",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "anchor_version"
+     ],
+     "value": "2"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "format_3"
+    ]
+   }
+  },
+  {
+   "name": "f3 classical signature bit",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "flip_b64": [
+      "statement",
+      "classical",
+      "signature_b64"
+     ],
+     "bit": 9
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "classical_signature_hash_bound",
+     "classical_signature_still_valid",
+     "ml_dsa_65_valid",
+     "payload_recomputed_matches",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 ml signature bit",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "flip_b64": [
+      "ml_dsa_65",
+      "signature_b64"
+     ],
+     "bit": 77
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 slh public key bit",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "flip_b64": [
+      "slh_dsa_sha2_128f",
+      "public_key_b64"
+     ],
+     "bit": 1
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": false,
+    "failed": [
+     "slh_dsa_key_bound_in_statement",
+     "slh_dsa_key_pinned",
+     "slh_dsa_valid"
+    ]
+   }
+  },
+  {
+   "name": "f3 unsigned key_id edit",
+   "kind": "reanchor",
+   "base": "anchor3/good.reanchor.json",
+   "trust": [
+    "anchor3_ml_dsa_65",
+    "anchor3_slh_dsa_sha2_128f"
+   ],
+   "ops": [
+    {
+     "set": [
+      "ml_dsa_65",
+      "key_id"
+     ],
+     "value": "edited (unsigned field)"
+    }
+   ],
+   "classical": [
+    "anchor3_classical_ed25519"
+   ],
+   "evidence": "anchor3/sbom.cdx.json",
+   "python": {
+    "ok": true,
+    "failed": []
+   }
+  }
+ ]
+}
