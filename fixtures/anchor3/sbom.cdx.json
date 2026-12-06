@@ -1,0 +1,29 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "serialNumber": "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79",
+  "metadata": {
+    "timestamp": "2019-06-01T00:00:00Z",
+    "component": {
+      "type": "application",
+      "name": "payments-api",
+      "version": "2.4.1",
+      "bom-ref": "pkg:generic/payments-api@2.4.1"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "libsodium",
+      "version": "1.0.18",
+      "purl": "pkg:generic/libsodium@1.0.18"
+    },
+    {
+      "type": "library",
+      "name": "openssl",
+      "version": "1.1.1c",
+      "purl": "pkg:generic/openssl@1.1.1c"
+    }
+  ]
+}

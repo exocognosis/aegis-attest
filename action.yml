@@ -5,14 +5,14 @@ branding:
   color: "purple"
 inputs:
   mode:
-    description: "`bundle` or `anchor`"
+    description: "`bundle`, `anchor` or `reanchor-artifact`"
     required: false
     default: "bundle"
   file:
     description: "Bundle or aegis-run.json (mode=bundle), or anchor record (mode=anchor), relative to the workspace"
     required: true
   evidence:
-    description: "Evidence file the anchor countersigns (mode=anchor only)"
+    description: "Evidence file (mode=anchor) or artifact (mode=reanchor-artifact) the record countersigns"
     required: false
     default: ""
   trusted-keys:
@@ -23,7 +23,35 @@ inputs:
     required: false
     default: "false"
   min-mutation-score:
-    description: "Minimum signed mutation_gate.kill_rate, a ratio between 0 and 1 (empty = no minimum)"
+    description: "Minimum signed mutation score, killed / (total_mutants - equivalent), a ratio between 0 and 1 (empty = no minimum)"
+    required: false
+    default: ""
+  classical-trusted-keys:
+    description: "mode=reanchor-artifact: pinned Ed25519 fingerprints (64-hex SHA3-256 of the raw key), comma or newline separated"
+    required: false
+    default: ""
+  anchored-not-after:
+    description: "mode=reanchor-artifact: reject records anchored after this RFC 3339 time (empty = no cutoff)"
+    required: false
+    default: ""
+  min-mutants:
+    description: "Minimum judged mutants (total - equivalent) in the signed mutation gate (empty = no minimum)"
+    required: false
+    default: ""
+  max-equivalent:
+    description: "Maximum human-marked equivalent mutants (empty = no maximum)"
+    required: false
+    default: ""
+  base-commit:
+    description: "Required prefix of the signed subject.base.git_commit, 7 to 64 hex (empty = not required)"
+    required: false
+    default: ""
+  allow-scope-override:
+    description: "`true` to accept a format 1.2 bundle whose signed scope was overridden"
+    required: false
+    default: "false"
+  require-scope:
+    description: "Pilot verification: required format 1.2 scope hash (64 hex); empty = not required"
     required: false
     default: ""
 outputs:
@@ -48,6 +76,13 @@ runs:
         AV_TRUST: ${{ inputs.trusted-keys }}
         AV_ANY: ${{ inputs.any-verdict }}
         AV_MIN: ${{ inputs.min-mutation-score }}
+        AV_ALLOW_OVERRIDE: ${{ inputs.allow-scope-override }}
+        AV_CLASSICAL: ${{ inputs.classical-trusted-keys }}
+        AV_NOT_AFTER: ${{ inputs.anchored-not-after }}
+        AV_MIN_MUTANTS: ${{ inputs.min-mutants }}
+        AV_MAX_EQ: ${{ inputs.max-equivalent }}
+        AV_BASE: ${{ inputs.base-commit }}
+        AV_REQUIRE_SCOPE: ${{ inputs.require-scope }}
       run: |
         set -euo pipefail
         bin="$GITHUB_ACTION_PATH/target/release/aegis-verify"
@@ -55,12 +90,22 @@ runs:
         case "$AV_MODE" in
           bundle) args=(bundle "$AV_FILE") ;;
           anchor) args=(anchor "$AV_FILE" "$AV_EVIDENCE") ;;
-          *) echo "::error::mode must be 'bundle' or 'anchor'"; exit 2 ;;
+          reanchor-artifact) args=(reanchor-artifact "$AV_FILE" "$AV_EVIDENCE") ;;
+          *) echo "::error::mode must be 'bundle', 'anchor' or 'reanchor-artifact'"; exit 2 ;;
         esac
         for fp in $(printf '%s' "$AV_TRUST" | tr ',\n' '  '); do args+=(--trust "$fp"); done
         if [ "$AV_MODE" = bundle ]; then
           [ "$AV_ANY" = true ] && args+=(--any-verdict)
           [ -n "$AV_MIN" ] && args+=(--min-mutation-score "$AV_MIN")
+          [ "$AV_ALLOW_OVERRIDE" = true ] && args+=(--allow-scope-override)
+          [ -n "$AV_REQUIRE_SCOPE" ] && args+=(--require-scope "$AV_REQUIRE_SCOPE")
+          [ -n "$AV_MIN_MUTANTS" ] && args+=(--min-mutants "$AV_MIN_MUTANTS")
+          [ -n "$AV_MAX_EQ" ] && args+=(--max-equivalent "$AV_MAX_EQ")
+          [ -n "$AV_BASE" ] && args+=(--base-commit "$AV_BASE")
+        fi
+        if [ "$AV_MODE" = reanchor-artifact ]; then
+          for fp in $(printf '%s' "$AV_CLASSICAL" | tr ',\n' '  '); do args+=(--classical-trust "$fp"); done
+          [ -n "$AV_NOT_AFTER" ] && args+=(--anchored-not-after "$AV_NOT_AFTER")
         fi
         report="$RUNNER_TEMP/aegis-verify-report.json"
         echo "report=$report" >> "$GITHUB_OUTPUT"

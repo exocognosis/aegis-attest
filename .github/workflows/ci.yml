@@ -33,6 +33,11 @@ jobs:
           import json; t = json.load(open("fixtures/trust.json"))
           print("bundle=" + t["bundle_ml_dsa_65"])
           print("anchor=" + t["anchor_ml_dsa_65"] + "," + t["anchor_slh_dsa_sha2_128f"])
+          print("a3=" + t["anchor3_ml_dsa_65"] + "," + t["anchor3_slh_dsa_sha2_128f"])
+          print("a3classical=" + t["anchor3_classical_ed25519"])
+          print("a3cutoff=" + t["anchor3_cutoff_utc"])
+          print("verify=" + open("fixtures/verify/trusted-signer.txt").read().strip())
+          print("scope=" + open("fixtures/verify/scope-sha3.txt").read().strip())
           PY
       - name: Bundle verifies
         uses: ./
@@ -47,6 +52,21 @@ jobs:
           file: fixtures/run-ship.json.anchor.json
           evidence: fixtures/run-ship.json
           trusted-keys: ${{ steps.fp.outputs.anchor }}
+      - name: Pilot bundle verifies under the required scope
+        uses: ./
+        with:
+          file: fixtures/verify/good/aegis-run.json
+          trusted-keys: ${{ steps.fp.outputs.verify }}
+          require-scope: ${{ steps.fp.outputs.scope }}
+      - name: Artifact re-anchor (format 3) verifies
+        uses: ./
+        with:
+          mode: reanchor-artifact
+          file: fixtures/anchor3/good.reanchor.json
+          evidence: fixtures/anchor3/sbom.cdx.json
+          trusted-keys: ${{ steps.fp.outputs.a3 }}
+          classical-trusted-keys: ${{ steps.fp.outputs.a3classical }}
+          anchored-not-after: ${{ steps.fp.outputs.a3cutoff }}
       - name: Forged bundle must fail
         id: forged
         continue-on-error: true

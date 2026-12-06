@@ -16,6 +16,11 @@ const ALL_BITS: &[u32] = &[0, 1, 2, 3, 4, 5, 6];
 const ANY: BundlePolicy = BundlePolicy {
     any_verdict: true,
     min_mutation_score: None,
+    allow_scope_override: false,
+    require_scope: None,
+    min_mutants: None,
+    max_equivalent: None,
+    base_commit: None,
 };
 
 fn v11_trust() -> TrustSet {
@@ -49,6 +54,7 @@ fn v11_run_record_verifies_byte_for_byte_under_default_policy() {
     assert_eq!(
         names,
         [
+            "known_bundle_version",
             "format_supported",
             "signed",
             "signer_pinned",

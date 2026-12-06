@@ -18,8 +18,11 @@ Please report suspected vulnerabilities privately through GitHub Security Adviso
 
 - **Unaudited cryptography.** Signatures are verified with RustCrypto's pure-Rust
   [`ml-dsa`](https://crates.io/crates/ml-dsa) (0.1.x) and [`slh-dsa`](https://crates.io/crates/slh-dsa) crates.
-  Neither has had an independent audit. `slh-dsa` is a release candidate and is pinned exactly (`=0.2.0-rc.5`);
+  Neither has had an independent audit. Anchor format 3 re-checks Ed25519 with
+  [`ed25519-dalek`](https://crates.io/crates/ed25519-dalek) (`verify_strict`). `slh-dsa` is a release candidate and is pinned exactly (`=0.2.0-rc.5`);
   bump it deliberately and re-run the conformance and negative suites.
+- **Anchor format 3 cannot detect a forgery under a pinned classical key** (a stolen key, or a CRQC before the
+  re-anchor). Re-anchor early, remove compromised keys from the classical pin set, and pass `--anchored-not-after`.
 - **Verification is not constant time** with respect to public inputs. Only public data is processed.
 - **Stricter than the reference.** Base64 must be canonical (the Python verifier silently drops stray characters),
   JSON with duplicate keys, `NaN`/`Infinity` or lone surrogates is rejected, and a few format fields are checked that

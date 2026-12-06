@@ -18,6 +18,11 @@ const ALL_BITS: &[u32] = &[0, 1, 2, 3, 4, 5, 6];
 const ANY: BundlePolicy = BundlePolicy {
     any_verdict: true,
     min_mutation_score: None,
+    allow_scope_override: false,
+    require_scope: None,
+    min_mutants: None,
+    max_equivalent: None,
+    base_commit: None,
 };
 
 fn bundle_ok(doc: &Value, t: &TrustSet) -> bool {
@@ -263,6 +268,11 @@ fn policy_failures_are_rejected() {
     let min = |m| BundlePolicy {
         any_verdict: true,
         min_mutation_score: Some(m),
+        allow_scope_override: false,
+        require_scope: None,
+        min_mutants: None,
+        max_equivalent: None,
+        base_commit: None,
     };
     tally.expect_rejected(
         "hold kill_rate 2/3 < 0.9",
