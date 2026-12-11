@@ -525,7 +525,7 @@ fn engine_made_unicode_ids_hash_like_the_reference() {
 }
 
 #[test]
-fn unknown_versions_still_fail_and_a_relabelled_v12_body_is_a_rolloutless_13() {
+fn unknown_versions_still_fail_and_version_relabels_are_caught() {
     let r = verify_file("run-remediate-v15-unknown-version.json", &any());
     assert!(!r.ok);
     let f = failed(&r);

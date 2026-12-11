@@ -72,10 +72,10 @@ pub struct BundlePolicy {
     /// Require `subject.base.git_commit` to start with this lowercase hex prefix
     /// (at least 7 characters; `policy_base_commit`). Format 1.0 bundles have no subject and fail.
     pub base_commit: Option<String>,
-    /// Accept a 1.2 bundle whose signed `eligibility.scope.override` is true.
+    /// Accept a 1.2 or later bundle whose signed `eligibility.scope.override` is true.
     /// Default: such a bundle fails (reference: `--allow-scope-override`).
     pub allow_scope_override: bool,
-    /// Pilot verification: require a 1.2 bundle signed under exactly this scope hash
+    /// Pilot verification: require a 1.2 or later bundle signed under exactly this scope hash
     /// (64 lowercase hex). 1.0 and 1.1 bundles never match (reference: `--require-scope`).
     pub require_scope: Option<String>,
     /// Require a format 1.3 or later bundle whose signed `rollout.strategy` matches

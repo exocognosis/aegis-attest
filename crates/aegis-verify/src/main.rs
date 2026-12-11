@@ -71,10 +71,10 @@ enum Cmd {
         /// Require the signed subject.base.git_commit to start with SHA (7 to 64 hex chars).
         #[arg(long, value_name = "SHA")]
         base_commit: Option<String>,
-        /// Accept a format 1.2 bundle whose signed scope was overridden (default: reject it).
+        /// Accept a format 1.2 or later bundle whose signed scope was overridden (default: reject it).
         #[arg(long)]
         allow_scope_override: bool,
-        /// Pilot verification: require a format 1.2 bundle signed under exactly this scope hash
+        /// Pilot verification: require a format 1.2 or later bundle signed under exactly this scope hash
         /// (SHA3-256 of the canonical scope document, 64 hex chars).
         #[arg(long, value_name = "SCOPE_SHA3")]
         require_scope: Option<String>,

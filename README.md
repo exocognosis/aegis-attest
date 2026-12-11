@@ -87,7 +87,7 @@ anchor modes), `trusted-keys`, `classical-trusted-keys`, `anchored-not-after`, `
   reordered, dropped or added inference records, a re-signed `inference_leaf_count` mismatch, edited or removed
   `subject`, and version downgrades are all rejected.
 - **Format 1.2** (`tests/v12.rs`): engine run records with eligibility verify byte-for-byte; each 1.2 check has a
-  tamper case (engine-re-signed ghost finding, duplicate ids, policy mismatch and unknown version, plus Rust-re-signed
+  tamper case (engine-re-signed ghost finding, duplicate ids, policy mismatch, plus Rust-re-signed
   edits of every eligibility rule), every leaf of `policy_definition` and `scope_document` and of the signed body is
   mutated, a signed scope override fails unless `--allow-scope-override`, and `--require-scope` refuses 1.0/1.1 bundles.
 - **Formats 1.3 and 1.4** (`tests/v13_v14.rs`, `crates/aegis-verify/tests/cli.rs`): engine run records (cutover and

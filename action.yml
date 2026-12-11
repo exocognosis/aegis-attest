@@ -47,11 +47,11 @@ inputs:
     required: false
     default: ""
   allow-scope-override:
-    description: "`true` to accept a format 1.2 bundle whose signed scope was overridden"
+    description: "`true` to accept a format 1.2 or later bundle whose signed scope was overridden"
     required: false
     default: "false"
   require-scope:
-    description: "Pilot verification: required format 1.2 scope hash (64 hex); empty = not required"
+    description: "Pilot verification: required scope hash of a format 1.2 or later bundle (64 hex); empty = not required"
     required: false
     default: ""
   require-rollout:
