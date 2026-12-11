@@ -224,21 +224,30 @@ fn engine_resigned_fixtures_fail_exactly_the_targeted_check() {
             "run-remediate-v12-policy-mismatch.json",
             &["eligibility_policy_matches_subject", "policy_hash_matches"],
         ),
-        // unknown versions are also parsed with 1.0 leaves, so the Merkle checks fail too
-        (
-            "run-remediate-v12-unknown-version.json",
-            &[
-                "known_bundle_version",
-                "format_supported",
-                "merkle_root_recomputed_matches",
-                "leaf_count_matches",
-            ],
-        ),
+        // (run-remediate-v12-unknown-version.json is a 1.2 body relabelled 1.3: since 1.3 became a
+        // known version it is checked in `relabelled_13_body_is_a_rolloutless_13` below)
     ] {
         let r = verify_with(&load(f), &t, &any());
         assert!(!r.ok, "{f} accepted");
         assert_eq!(failed(&r), want, "{f}");
     }
+}
+
+#[test]
+fn relabelled_13_body_is_a_rolloutless_13() {
+    // Formerly rejected as an unknown version. Now 1.3 is known: a 1.2 body re-signed as 1.3 carries
+    // no `rollout`, which is authentic and verifies unless the relying party requires a rollout.
+    use aegis_attest_core::verify::RolloutRequirement;
+    let f = "run-remediate-v12-unknown-version.json";
+    let r = verify_with(&load(f), &v12_trust(), &any());
+    assert!(r.ok, "{r:?}");
+    let want = BundlePolicy {
+        require_rollout: Some(RolloutRequirement::Any),
+        ..any()
+    };
+    let r = verify_with(&load(f), &v12_trust(), &want);
+    assert!(r.authentic && !r.ok);
+    assert_eq!(failed(&r), ["policy_rollout"]);
 }
 
 #[test]
@@ -379,8 +388,8 @@ fn resigned_eligibility_edits_fail_their_check() {
             &["scope_not_overridden"],
         ),
         (
-            "version 1.3",
-            Box::new(|b| set(&b, "bundle_version", s("1.3"))),
+            "version 1.5",
+            Box::new(|b| set(&b, "bundle_version", s("1.5"))),
             &[
                 "known_bundle_version",
                 "format_supported",

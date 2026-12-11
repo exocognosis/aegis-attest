@@ -9,7 +9,7 @@ anyone can write an independent verifier. Two independent verifiers exist: the P
 and the Rust `aegis-verify` in this repository (pure Rust, no network). Both are checked against the same
 engine-generated fixtures in [`fixtures/`](../fixtures).
 
-Status: **bundle formats 1.0, 1.1 and 1.2**, **anchor formats 2 and 3**. Tracks aegis-pqc main at 393eedc. Pre-1.0: the format may change between minor releases.
+Status: **bundle formats 1.0 to 1.4**, **anchor formats 2 and 3**. Formats 1.0 to 1.2 and anchor formats track aegis-pqc main at 393eedc; 1.3 and 1.4 track c62155f. Pre-1.0: the format may change between minor releases.
 
 ## Bundle (format 1.0)
 
@@ -143,6 +143,46 @@ the reason is signed. The run record additionally carries `policy_definition` an
 A bare bundle (no run record) is checked on its signature and the in-bundle rules only; the inventory, policy and
 scope recomputations need the run record, as in the reference verifier.
 
+## Bundle format 1.3 (rollout record)
+
+Format 1.3 is format 1.2 plus one signed body field, `rollout`. The engine emits it for every attested SHIP.
+
+```
+rollout = {"strategy": "cutover"}
+rollout = {strategy: "staged", setting, modes, default: "accept-both", protection_at_default: "none",
+           helper: {file, version, sha3}, steps: [...], risks: [...]}
+```
+
+**A verifier checking a 1.3 bundle must**:
+- do everything required for 1.2, with the same leaves and eligibility checks (every format from 1.2 on is verified like 1.2);
+- cover `rollout` with the signature, like every body field (no separate check; an unsigned edit fails
+  `ml_dsa_65_signature_over_bundle`);
+- with `--require-rollout staged|cutover|any`, fail `policy_rollout` unless the bundle is 1.3 or later and
+  `rollout` is an object whose `strategy` is the requested one (`any`: `staged` or `cutover`). A bundle older than 1.3
+  fails only this check. The structure of a staged record (helper, steps, risks) is signed, not checked.
+
+A 1.3 bundle without `rollout` is authentic and verifies when no rollout is required, as in the reference.
+
+## Bundle format 1.4 (tolerated baseline failures)
+
+Format 1.4 is format 1.3 plus one signed body field, `baseline_failures`, emitted only when the operator tolerated tests
+that already failed before the patch.
+
+```
+baseline_failures = {"count": k, "tests": [sorted pytest node ids], "sha3": SHA3-256(canonical_json(tests))}
+```
+
+**A verifier checking a 1.4 bundle must**:
+- do everything required for 1.3;
+- require `baseline_failures` to be well formed (`baseline_failures_well_formed`): bundle version exactly 1.4, an
+  object whose `tests` is a list of strings, sorted and unique, `count` a JSON integer equal to `len(tests)` and greater
+  than 0, and `sha3` the lowercase hex SHA3-256 of the canonical JSON of `tests`;
+- judge a `baseline_failures` field whatever the version string says: it is malformed under any version but 1.4, and a
+  1.4 bundle without it is malformed;
+- fail `policy_baseline_failures` when the field is malformed or `count` exceeds `--max-baseline-failures` (default 0),
+  so a 1.4 bundle verifies only when the relying party opts in. A bundle without the field counts as 0; when
+  `--max-baseline-failures` is given and there is no field, the check is reported as passing.
+
 ## Re-anchor record (format 2)
 
 Countersigns existing evidence under both FIPS 204 and FIPS 205.
@@ -215,6 +255,8 @@ usable mutation gate fails any mutation policy.
 | `--min-mutants N` | `policy_min_mutants` | `total_mutants - len(equivalent_mutants) >= N` |
 | `--max-equivalent N` | `policy_max_equivalent` | `len(equivalent_mutants) <= N` (a gate object without the list has 0) |
 | `--base-commit SHA` | `policy_base_commit` | `subject.base.git_commit` starts with SHA (7 to 64 hex characters, case-insensitive); null or absent fails |
+| `--require-rollout staged\|cutover\|any` | `policy_rollout` | format 1.3 or later with a signed `rollout.strategy` of that value (`any`: staged or cutover) |
+| `--max-baseline-failures N` | `policy_baseline_failures` | `baseline_failures.count <= N` (default 0; also evaluated, against 0, for every 1.4 bundle and any bundle carrying the field) |
 
 ## What the signatures cover
 
@@ -222,7 +264,7 @@ usable mutation gate fails any mutation policy.
 |---|---|
 | Every bundle field except `signature` | `signature.backend`, `signature.key_id`, `signature.algorithm`, `signature.signed_message` |
 | `signature.public_key_b64` (via the pinned fingerprint), `signature.signature_b64`, `signature.status` | Run-record fields other than `inventory`, `plan`, `inference`, `policy_definition`, `scope_document`, `bundle` (`refactor`, `dependency_map`, top-level `mutation_gate`) |
-| `inventory` and `plan` in a run record (via `inventory_hash`, `plan_hash`, `merkle_root`); 1.1+: `inference`; 1.2: `policy_definition`, `scope_document` (via `eligibility.policy.sha3`, `eligibility.scope.sha3`) | Anchor `anchor_version`, `timestamp_source`, `evidence_bytes`, `meaning`, per-signature `standard` and `key_id` |
+| `inventory` and `plan` in a run record (via `inventory_hash`, `plan_hash`, `merkle_root`); 1.1+: `inference`; 1.2: `policy_definition`, `scope_document` (via `eligibility.policy.sha3`, `eligibility.scope.sha3`); 1.3: `rollout`; 1.4: `baseline_failures` | Anchor `anchor_version`, `timestamp_source`, `evidence_bytes`, `meaning`, per-signature `standard` and `key_id` |
 | Anchor `payload`, `evidence_sha3_256`, `anchored_at_utc`, `label`, both public keys and signatures, the evidence bytes | Anchor format 3: per-signature `standard` and `key_id` |
 | Anchor format 3: the whole `statement` (including `estate` and `timestamp_source`), both PQC keys and signatures, the artifact bytes, and the embedded Ed25519 key and signature (re-verified) | |
 
@@ -231,26 +273,31 @@ top-level copy. The test `informational_fields_are_documented_as_unsigned` pins 
 
 ## Agreement with the Python reference
 
-`crates/aegis-attest-core/tests/differential.rs` replays 156 cases recorded from `tools/aegis-verify.py` (aegis-pqc
-393eedc; the verifier, this spec's source, `examples/verify` and `aegis/reanchor_artifact.py` are unchanged through
-d2f2915). Rust and Python reach the same verdict on all of them. The failing check names also match, except:
+`crates/aegis-attest-core/tests/differential.rs` replays 290 cases recorded from `tools/aegis-verify.py` (aegis-pqc
+c62155f; the 156 cases from the 393eedc corpus keep their verdicts, except three: the engine since fixed its two
+crashes below, and a 1.2 body relabelled 1.3 is now a known version). Rust and Python reach the same verdict on all of them. The failing check names also match, except:
 
 - Rust-only checks: `format_supported` and `leaf_count_matches` (stricter, below); `verdict_is_ship` (Python keeps the
   verdict as a string and decides on it outside `checks`); `scope_not_overridden`, which is Python's
   `scope_override: true` inverted into a policy check.
 - Format 3: when one classical decode step raises, Python marks every `classical_*` check false; Rust evaluates each
   independently (the verdict is the same, because `classical_signature_still_valid` fails in both).
-- Two inputs crash the Python reference with a traceback (exit 1), where Rust fails cleanly: a non-object
-  `eligibility` with `--require-scope`, and a non-object `subject` in a 1.2 bundle.
+- At 393eedc two inputs crashed the Python reference with a traceback (exit 1), where Rust failed cleanly: a non-object
+  `eligibility` with `--require-scope`, and a non-object `subject` in a 1.2 bundle. The reference at c62155f fails both
+  cleanly.
 
 ## Verifier strictness (Rust `aegis-verify` vs. the Python reference)
 
 The Rust verifier accepts every record the engine produces (see `crates/aegis-attest-core/tests/conformance.rs`)
 and rejects some inputs the Python reference tolerates:
 
+The rows marked 1.2 apply to every later format as well (1.3 and 1.4 are verified like 1.2). Nothing in the 1.3 and
+1.4 checks is stricter than the reference: `policy_rollout`, `baseline_failures_well_formed` and `policy_baseline_failures`
+have the same rules and names, and the differential corpus covers them.
+
 | Input | Python reference | Rust `aegis-verify` |
 |---|---|---|
-| `bundle_version` not `"1.0"` / `"1.1"` / `"1.2"` or `merkle_tree` != `"RFC6962-SHA3-256"` | not checked | rejected (`format_supported`) |
+| `bundle_version` not `"1.0"` to `"1.4"` or `merkle_tree` != `"RFC6962-SHA3-256"` | not checked | rejected (`format_supported`) |
 | `leaf_count` != number of recomputed leaves | not checked | rejected (`leaf_count_matches`) |
 | 1.1: `inference` missing, `null` or not an array | missing = empty list; `null` crashes; an object passes the count check (the Merkle check still fails) | rejected (`inference_leaf_count_matches`, `merkle_root_recomputed_matches`) |
 | 1.1: `inference_leaf_count` not a JSON integer (`3.0`, `true`) | accepted if `==` holds | rejected (`inference_leaf_count_matches`) |

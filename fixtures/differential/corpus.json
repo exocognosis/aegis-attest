@@ -1,14 +1,11 @@
 {
  "meta": {
   "engine": "aegis-pqc",
-  "engine_commit": "393eedc2f08d1f8fc99bd9680cdeead37cbb2e6d",
+  "engine_commit": "c62155f44f9e10704cbbb20d05264c04a6a09274",
   "verifier": "tools/aegis-verify.py",
-  "cases": 156,
-  "python_accepted": 32,
-  "python_crashed": [
-   "tamper body eligibility set",
-   "tamper body subject set"
-  ]
+  "cases": 290,
+  "python_accepted": 77,
+  "python_crashed": []
  },
  "cases": [
   {
@@ -289,11 +286,9 @@
     "any_verdict": true
    },
    "python": {
-    "ok": false,
-    "failed": [
-     "known_bundle_version",
-     "merkle_root_recomputed_matches"
-    ]
+    "ok": true,
+    "failed": [],
+    "scope_override": false
    }
   },
   {
@@ -817,8 +812,12 @@
    },
    "python": {
     "ok": false,
-    "failed": [],
-    "crashed": "AttributeError: 'str' object has no attribute 'get'"
+    "failed": [
+     "eligibility_present",
+     "ml_dsa_65_signature_over_bundle",
+     "required_scope_matches"
+    ],
+    "scope_override": false
    }
   },
   {
@@ -1302,8 +1301,11 @@
    },
    "python": {
     "ok": false,
-    "failed": [],
-    "crashed": "AttributeError: 'str' object has no attribute 'get'"
+    "failed": [
+     "eligibility_policy_matches_subject",
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
    }
   },
   {
@@ -2267,6 +2269,2942 @@
    "python": {
     "ok": true,
     "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 cutover",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 staged",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 cutover require-rollout staged",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 cutover require-rollout cutover",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "cutover"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 cutover require-rollout any",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 staged require-rollout staged",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 staged require-rollout cutover",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "cutover"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 staged require-rollout any",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 cutover require-scope pilot",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "pilot_scope_v13_sha3"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 staged require-scope pilot",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "pilot_scope_v13_sha3"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 require-scope wrong",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "abababababababababababababababababababababababababababababababab"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "required_scope_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 cap 3 (no field)",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 3
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 any-verdict",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.2 require-rollout any",
+   "kind": "bundle",
+   "base": "run-remediate-v12.json",
+   "trust": [
+    "bundle_v12_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.2 cap 3 (no field)",
+   "kind": "bundle",
+   "base": "run-remediate-v12.json",
+   "trust": [
+    "bundle_v12_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 3
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.1 require-rollout any",
+   "kind": "bundle",
+   "base": "run-remediate-v11.json",
+   "trust": [
+    "bundle_v11_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ]
+   }
+  },
+  {
+   "name": "1.0 require-rollout any",
+   "kind": "bundle",
+   "base": "run-ship.json",
+   "trust": [
+    "bundle_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ]
+   }
+  },
+  {
+   "name": "1.4 default cap",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 cap 0",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 0
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 cap 1",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 1
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 cap 2",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 cap 3",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 3
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 cap 1000",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 1000
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 cap 2 require-rollout staged",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 2,
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 cap 2 require-rollout cutover",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 2,
+    "require_rollout": "cutover"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 cap 2 require-rollout any",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 2,
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 cap 2 require-scope qualification",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 2,
+    "require_scope": "qualification_scope_v13_sha3"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 cap 2 require-scope pilot",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 2,
+    "require_scope": "pilot_scope_v13_sha3"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "required_scope_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 cap 2 policy flags",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 2,
+    "min_mutation_score": 0.5,
+    "min_mutants": 1
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "airlock 1.3 ship",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "airlock require-scope",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_scope": "pilot_scope_v13_sha3"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "airlock require-rollout staged",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "staged",
+    "require_scope": "pilot_scope_v13_sha3"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "airlock require-rollout cutover",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "cutover"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "airlock require-rollout any",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "airlock cap 5",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 5
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "airlock wrong signer",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "python": {
+    "ok": false,
+    "failed": [
+     "signer_pinned"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 re-signed rollout-removed require-rollout None",
+   "kind": "bundle",
+   "base": "run-remediate-v13-rollout-removed.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 re-signed rollout-removed require-rollout staged",
+   "kind": "bundle",
+   "base": "run-remediate-v13-rollout-removed.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 re-signed rollout-removed require-rollout cutover",
+   "kind": "bundle",
+   "base": "run-remediate-v13-rollout-removed.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "cutover"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 re-signed rollout-removed require-rollout any",
+   "kind": "bundle",
+   "base": "run-remediate-v13-rollout-removed.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 re-signed rollout-bogus require-rollout None",
+   "kind": "bundle",
+   "base": "run-remediate-v13-rollout-bogus.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 re-signed rollout-bogus require-rollout staged",
+   "kind": "bundle",
+   "base": "run-remediate-v13-rollout-bogus.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 re-signed rollout-bogus require-rollout cutover",
+   "kind": "bundle",
+   "base": "run-remediate-v13-rollout-bogus.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "cutover"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 re-signed rollout-bogus require-rollout any",
+   "kind": "bundle",
+   "base": "run-remediate-v13-rollout-bogus.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v13-baseline-field",
+   "kind": "bundle",
+   "base": "run-remediate-v13-baseline-field.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v13-baseline-field cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v13-baseline-field.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v12-baseline-field",
+   "kind": "bundle",
+   "base": "run-remediate-v12-baseline-field.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v12-baseline-field cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v12-baseline-field.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-as-v13",
+   "kind": "bundle",
+   "base": "run-remediate-v14-as-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-as-v13 cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v14-as-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-bad-sha3",
+   "kind": "bundle",
+   "base": "run-remediate-v14-bad-sha3.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-bad-sha3 cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v14-bad-sha3.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-unsorted",
+   "kind": "bundle",
+   "base": "run-remediate-v14-unsorted.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-unsorted cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v14-unsorted.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-duplicate-tests",
+   "kind": "bundle",
+   "base": "run-remediate-v14-duplicate-tests.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-duplicate-tests cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v14-duplicate-tests.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-count-mismatch",
+   "kind": "bundle",
+   "base": "run-remediate-v14-count-mismatch.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-count-mismatch cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v14-count-mismatch.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-empty",
+   "kind": "bundle",
+   "base": "run-remediate-v14-empty.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-empty cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v14-empty.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-missing-field",
+   "kind": "bundle",
+   "base": "run-remediate-v14-missing-field.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-missing-field cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v14-missing-field.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-count-float",
+   "kind": "bundle",
+   "base": "run-remediate-v14-count-float.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-count-float cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v14-count-float.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-count-bool",
+   "kind": "bundle",
+   "base": "run-remediate-v14-count-bool.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-count-bool cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v14-count-bool.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-sha3-upper",
+   "kind": "bundle",
+   "base": "run-remediate-v14-sha3-upper.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-sha3-upper cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v14-sha3-upper.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-tests-non-string",
+   "kind": "bundle",
+   "base": "run-remediate-v14-tests-non-string.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {},
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "re-signed v14-tests-non-string cap 99",
+   "kind": "bundle",
+   "base": "run-remediate-v14-tests-non-string.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 99
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 re-signed no rollout cap 5",
+   "kind": "bundle",
+   "base": "run-remediate-v14-no-rollout.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 5
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 re-signed no rollout require-rollout any",
+   "kind": "bundle",
+   "base": "run-remediate-v14-no-rollout.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 5,
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 re-signed unicode ids cap 3",
+   "kind": "bundle",
+   "base": "run-remediate-v14-unicode-ids.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 3
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 re-signed unicode ids cap 4",
+   "kind": "bundle",
+   "base": "run-remediate-v14-unicode-ids.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "max_baseline_failures": 4
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.5 re-signed unknown version",
+   "kind": "bundle",
+   "base": "run-remediate-v15-unknown-version.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "known_bundle_version",
+     "merkle_root_recomputed_matches"
+    ]
+   }
+  },
+  {
+   "name": "1.2 re-signed relabelled 1.3 body (no rollout)",
+   "kind": "bundle",
+   "base": "run-remediate-v12-unknown-version.json",
+   "trust": [
+    "bundle_v12_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.2 re-signed relabelled 1.3 body require-rollout any",
+   "kind": "bundle",
+   "base": "run-remediate-v12-unknown-version.json",
+   "trust": [
+    "bundle_v12_ml_dsa_65"
+   ],
+   "ops": [],
+   "flags": {
+    "any_verdict": true,
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 bundle.rollout.strategy=cutover",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout",
+      "strategy"
+     ],
+     "value": "cutover"
+    }
+   ],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 bundle.rollout.strategy=staged",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout",
+      "strategy"
+     ],
+     "value": "staged"
+    }
+   ],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 bundle.rollout.protection_at_default=full",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout",
+      "protection_at_default"
+     ],
+     "value": "full"
+    }
+   ],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 bundle.rollout=None",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout"
+     ],
+     "value": null
+    }
+   ],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 bundle.bundle_version=1.2",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.2"
+    }
+   ],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 bundle.bundle_version=1.3",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.3"
+    }
+   ],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 bundle.bundle_version=1.4",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.4"
+    }
+   ],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 bundle.bundle_version=1.5",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.5"
+    }
+   ],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "known_bundle_version",
+     "merkle_root_recomputed_matches",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ]
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 delete rollout",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "rollout"
+     ]
+    }
+   ],
+   "flags": {
+    "require_rollout": "any"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 staged bundle.rollout.strategy=cutover",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout",
+      "strategy"
+     ],
+     "value": "cutover"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 staged bundle.rollout.strategy=staged",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout",
+      "strategy"
+     ],
+     "value": "staged"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 staged bundle.rollout.protection_at_default=full",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout",
+      "protection_at_default"
+     ],
+     "value": "full"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 staged bundle.rollout=None",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout"
+     ],
+     "value": null
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 staged bundle.bundle_version=1.2",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.2"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 staged bundle.bundle_version=1.3",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.3"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 staged bundle.bundle_version=1.4",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.4"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 staged bundle.bundle_version=1.5",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.5"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "known_bundle_version",
+     "merkle_root_recomputed_matches",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ]
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 staged delete rollout",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "rollout"
+     ]
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.rollout.strategy=cutover",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout",
+      "strategy"
+     ],
+     "value": "cutover"
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.rollout.strategy=staged",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout",
+      "strategy"
+     ],
+     "value": "staged"
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.rollout.protection_at_default=full",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout",
+      "protection_at_default"
+     ],
+     "value": "full"
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.rollout=None",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout"
+     ],
+     "value": null
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.bundle_version=1.2",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.2"
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.bundle_version=1.3",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.3"
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.bundle_version=1.4",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.4"
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.bundle_version=1.5",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.5"
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "known_bundle_version",
+     "merkle_root_recomputed_matches",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ]
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.baseline_failures.count=1",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "baseline_failures",
+      "count"
+     ],
+     "value": 1
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.baseline_failures.count=0",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "baseline_failures",
+      "count"
+     ],
+     "value": 0
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.baseline_failures.tests=[]",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "baseline_failures",
+      "tests"
+     ],
+     "value": []
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.baseline_failures.sha3=0000000000000000000000000000000000000000000000000000000000000000",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "baseline_failures",
+      "sha3"
+     ],
+     "value": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.baseline_failures.tests.0=x",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "baseline_failures",
+      "tests",
+      0
+     ],
+     "value": "x"
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 bundle.baseline_failures=None",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "baseline_failures"
+     ],
+     "value": null
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 delete rollout",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "rollout"
+     ]
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit airlock bundle.rollout.strategy=cutover",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout",
+      "strategy"
+     ],
+     "value": "cutover"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit airlock bundle.rollout.strategy=staged",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout",
+      "strategy"
+     ],
+     "value": "staged"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit airlock bundle.rollout.protection_at_default=full",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout",
+      "protection_at_default"
+     ],
+     "value": "full"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit airlock bundle.rollout=None",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "rollout"
+     ],
+     "value": null
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit airlock bundle.bundle_version=1.2",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.2"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit airlock bundle.bundle_version=1.3",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.3"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit airlock bundle.bundle_version=1.4",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.4"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit airlock bundle.bundle_version=1.5",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "bundle_version"
+     ],
+     "value": "1.5"
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "known_bundle_version",
+     "merkle_root_recomputed_matches",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ]
+   }
+  },
+  {
+   "name": "unsigned edit airlock delete rollout",
+   "kind": "bundle",
+   "base": "real-airlock-v13-wi-8844c294.json",
+   "trust": [
+    "real_airlock_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "rollout"
+     ]
+    }
+   ],
+   "flags": {
+    "require_rollout": "staged"
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle",
+     "policy_rollout"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 delete baseline_failures",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "bundle",
+      "baseline_failures"
+     ]
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.3 add baseline_failures",
+   "kind": "bundle",
+   "base": "run-remediate-v13.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "bundle",
+      "baseline_failures"
+     ],
+     "value": {
+      "count": 1,
+      "tests": [
+       "a"
+      ],
+      "sha3": "0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "baseline_failures_well_formed",
+     "ml_dsa_65_signature_over_bundle",
+     "policy_baseline_failures"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "unsigned edit 1.4 signature bit",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "flip_b64": [
+      "bundle",
+      "signature",
+      "signature_b64"
+     ],
+     "bit": 3
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "ml_dsa_65_signature_over_bundle"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 run record without inventory",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "inventory"
+     ]
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 staged run record without inventory",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "inventory"
+     ]
+    }
+   ],
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 run record without plan",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "plan"
+     ]
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 staged run record without plan",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "plan"
+     ]
+    }
+   ],
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 run record without inference",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "inference"
+     ]
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "inference_leaf_count_matches",
+     "merkle_root_recomputed_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 staged run record without inference",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "inference"
+     ]
+    }
+   ],
+   "python": {
+    "ok": false,
+    "failed": [
+     "inference_leaf_count_matches",
+     "merkle_root_recomputed_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 run record without policy_definition",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "policy_definition"
+     ]
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 staged run record without policy_definition",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "policy_definition"
+     ]
+    }
+   ],
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 run record without scope_document",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "scope_document"
+     ]
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 staged run record without scope_document",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "delete": [
+      "scope_document"
+     ]
+    }
+   ],
+   "python": {
+    "ok": true,
+    "failed": [],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.4 tamper inventory finding",
+   "kind": "bundle",
+   "base": "run-remediate-v14.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "inventory",
+      "findings",
+      0,
+      "rule"
+     ],
+     "value": "RSA"
+    }
+   ],
+   "flags": {
+    "max_baseline_failures": 2
+   },
+   "python": {
+    "ok": false,
+    "failed": [
+     "inventory_hash_matches",
+     "merkle_root_recomputed_matches"
+    ],
+    "scope_override": false
+   }
+  },
+  {
+   "name": "1.3 tamper policy_definition",
+   "kind": "bundle",
+   "base": "run-remediate-v13-staged.json",
+   "trust": [
+    "bundle_v13_ml_dsa_65"
+   ],
+   "ops": [
+    {
+     "set": [
+      "policy_definition",
+      "id"
+     ],
+     "value": "other"
+    }
+   ],
+   "python": {
+    "ok": false,
+    "failed": [
+     "policy_hash_matches"
+    ],
     "scope_override": false
    }
   },

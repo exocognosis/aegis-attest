@@ -167,6 +167,141 @@ fn v12_scope_flags() {
 }
 
 #[test]
+fn v13_v14_airlock_and_rollout_baseline_flags() {
+    const SCOPE: &str = "c078c8fa842a01b16129036b6a14551db92cba39dffe8dbbb332b8dac5b888a1";
+    // the real airlock 1.3 SHIP bundle, pinned and scope-bound
+    let air = fx("real-airlock-v13-wi-8844c294.json");
+    let a = fp("real_airlock_v13_ml_dsa_65");
+    assert_eq!(
+        run(&["bundle", &air, "--trust", &a, "--require-scope", SCOPE]).0,
+        0
+    );
+    let (code, out) = run(&["bundle", &air, "--trust", &a, "--require-rollout", "staged"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("\"policy_rollout\": true"), "{out}");
+    let (code, out) = run(&[
+        "bundle",
+        &air,
+        "--trust",
+        &a,
+        "--require-rollout",
+        "cutover",
+    ]);
+    assert_eq!(code, 1);
+    assert!(out.contains("\"policy_rollout\": false"), "{out}");
+    assert_eq!(
+        run(&["bundle", &air, "--trust", &a, "--require-rollout", "any"]).0,
+        0
+    );
+    assert_eq!(
+        run(&["bundle", &air, "--trust", &a, "--require-rollout", "both"]).0,
+        2
+    );
+    assert_eq!(
+        run(&["bundle", &air, "--trust", &a, "--require-rollout"]).0,
+        2
+    );
+    // a bundle older than 1.3 fails only --require-rollout
+    let v12 = fx("run-remediate-v12.json");
+    let b12 = fp("bundle_v12_ml_dsa_65");
+    assert_eq!(run(&["bundle", &v12, "--trust", &b12]).0, 0);
+    assert_eq!(
+        run(&["bundle", &v12, "--trust", &b12, "--require-rollout", "any"]).0,
+        1
+    );
+
+    // 1.4: fails by default (cap 0), verifies once the cap covers the tolerated count
+    let v14 = fx("run-remediate-v14.json");
+    let b = fp("bundle_v13_ml_dsa_65");
+    let (code, out) = run(&["bundle", &v14, "--trust", &b]);
+    assert_eq!(code, 1);
+    assert!(out.contains("\"policy_baseline_failures\": false"), "{out}");
+    assert!(
+        out.contains("\"baseline_failures_well_formed\": true"),
+        "{out}"
+    );
+    assert_eq!(
+        run(&[
+            "bundle",
+            &v14,
+            "--trust",
+            &b,
+            "--max-baseline-failures",
+            "0"
+        ])
+        .0,
+        1
+    );
+    assert_eq!(
+        run(&[
+            "bundle",
+            &v14,
+            "--trust",
+            &b,
+            "--max-baseline-failures",
+            "1"
+        ])
+        .0,
+        1
+    );
+    assert_eq!(
+        run(&[
+            "bundle",
+            &v14,
+            "--trust",
+            &b,
+            "--max-baseline-failures",
+            "2"
+        ])
+        .0,
+        0
+    );
+    // a malformed list fails whatever the cap
+    let bad = fx("run-remediate-v14-bad-sha3.json");
+    assert_eq!(
+        run(&[
+            "bundle",
+            &bad,
+            "--trust",
+            &b,
+            "--max-baseline-failures",
+            "99"
+        ])
+        .0,
+        1
+    );
+    // usage errors
+    assert_eq!(
+        run(&[
+            "bundle",
+            &v14,
+            "--trust",
+            &b,
+            "--max-baseline-failures",
+            "-1"
+        ])
+        .0,
+        2
+    );
+    assert_eq!(
+        run(&[
+            "bundle",
+            &v14,
+            "--trust",
+            &b,
+            "--max-baseline-failures",
+            "x"
+        ])
+        .0,
+        2
+    );
+    assert_eq!(
+        run(&["bundle", &v14, "--trust", &b, "--max-baseline-failures"]).0,
+        2
+    );
+}
+
+#[test]
 fn policy_flags_and_known_vectors() {
     let signer = std::fs::read_to_string(fx("verify/trusted-signer.txt"))
         .unwrap()

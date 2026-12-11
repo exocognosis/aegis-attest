@@ -10,7 +10,9 @@ use aegis_attest_core::TrustSet;
 use aegis_attest_core::anchor3::{parse_utc, verify_reanchor_artifact_value};
 use aegis_attest_core::crypto::{b64decode, b64encode};
 use aegis_attest_core::json::Value;
-use aegis_attest_core::verify::{BundlePolicy, Report, verify_anchor_value, verify_bundle_value};
+use aegis_attest_core::verify::{
+    BundlePolicy, Report, RolloutRequirement, verify_anchor_value, verify_bundle_value,
+};
 
 fn pin(x: &str) -> String {
     if let Some(f) = x.strip_prefix('@') {
@@ -145,6 +147,13 @@ fn rust_verdict(case: &Value) -> Report {
                 min_mutants: int("min_mutants"),
                 max_equivalent: int("max_equivalent"),
                 base_commit: flag("base_commit").map(|v| v.as_str().unwrap().to_lowercase()),
+                require_rollout: flag("require_rollout").map(|v| match v.as_str().unwrap() {
+                    "staged" => RolloutRequirement::Staged,
+                    "cutover" => RolloutRequirement::Cutover,
+                    "any" => RolloutRequirement::Any,
+                    other => panic!("bad require_rollout {other}"),
+                }),
+                max_baseline_failures: int("max_baseline_failures"),
             };
             verify_bundle_value(&doc, &trust, &policy)
         }
@@ -200,7 +209,7 @@ fn rust_and_python_verdicts_agree_on_every_case() {
         "differential: {agree}/{} cases agree ({accepted} accepted by both)",
         cases.len()
     );
-    assert!(cases.len() >= 150, "corpus too small: {}", cases.len());
+    assert!(cases.len() >= 280, "corpus too small: {}", cases.len());
     assert!(
         disagree.is_empty(),
         "{} disagreements:\n{}",

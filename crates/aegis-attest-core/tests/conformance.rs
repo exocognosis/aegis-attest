@@ -19,6 +19,8 @@ fn any() -> BundlePolicy {
         min_mutants: None,
         max_equivalent: None,
         base_commit: None,
+        require_rollout: None,
+        max_baseline_failures: None,
     }
 }
 
@@ -54,6 +56,8 @@ fn ship_run_record_and_bare_bundle_verify_under_default_policy() {
         min_mutants: None,
         max_equivalent: None,
         base_commit: None,
+        require_rollout: None,
+        max_baseline_failures: None,
     };
     assert!(verify_bundle(&bytes("run-ship.json"), &bundle_trust(), &strict).ok);
 }

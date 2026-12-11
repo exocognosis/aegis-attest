@@ -47,11 +47,19 @@ inputs:
     required: false
     default: ""
   allow-scope-override:
-    description: "`true` to accept a format 1.2 bundle whose signed scope was overridden"
+    description: "`true` to accept a format 1.2 or later bundle whose signed scope was overridden"
     required: false
     default: "false"
   require-scope:
-    description: "Pilot verification: required format 1.2 scope hash (64 hex); empty = not required"
+    description: "Pilot verification: required scope hash of a format 1.2 or later bundle (64 hex); empty = not required"
+    required: false
+    default: ""
+  require-rollout:
+    description: "Format 1.3+: required signed rollout.strategy, `staged`, `cutover` or `any` (empty = not required)"
+    required: false
+    default: ""
+  max-baseline-failures:
+    description: "Format 1.4: most tests already failing before the patch that the bundle may sign (default 0, so a 1.4 bundle fails unless you opt in; empty = 0)"
     required: false
     default: ""
 outputs:
@@ -83,6 +91,8 @@ runs:
         AV_MAX_EQ: ${{ inputs.max-equivalent }}
         AV_BASE: ${{ inputs.base-commit }}
         AV_REQUIRE_SCOPE: ${{ inputs.require-scope }}
+        AV_REQUIRE_ROLLOUT: ${{ inputs.require-rollout }}
+        AV_MAX_BASELINE: ${{ inputs.max-baseline-failures }}
       run: |
         set -euo pipefail
         bin="$GITHUB_ACTION_PATH/target/release/aegis-verify"
@@ -102,6 +112,8 @@ runs:
           [ -n "$AV_MIN_MUTANTS" ] && args+=(--min-mutants "$AV_MIN_MUTANTS")
           [ -n "$AV_MAX_EQ" ] && args+=(--max-equivalent "$AV_MAX_EQ")
           [ -n "$AV_BASE" ] && args+=(--base-commit "$AV_BASE")
+          [ -n "$AV_REQUIRE_ROLLOUT" ] && args+=(--require-rollout "$AV_REQUIRE_ROLLOUT")
+          [ -n "$AV_MAX_BASELINE" ] && args+=(--max-baseline-failures "$AV_MAX_BASELINE")
         fi
         if [ "$AV_MODE" = reanchor-artifact ]; then
           for fp in $(printf '%s' "$AV_CLASSICAL" | tr ',\n' '  '); do args+=(--classical-trust "$fp"); done

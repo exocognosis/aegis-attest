@@ -79,7 +79,8 @@ def run(case):
     trusted = {pin(t) for t in case["trust"]}
     f = case.get("flags", {})
     if case["kind"] == "bundle":
-        policy = {k: f[k] for k in ("min_mutation_score", "min_mutants", "max_equivalent", "base_commit") if k in f}
+        policy = {k: f[k] for k in ("min_mutation_score", "min_mutants", "max_equivalent", "base_commit",
+                                    "require_rollout", "max_baseline_failures") if k in f}
         ok, checks = V.verify_bundle(doc, trusted, f.get("any_verdict", False), f.get("allow_scope_override", False),
                                      pin(f["require_scope"]) if "require_scope" in f else None, policy)
     elif case["kind"] == "anchor":
@@ -91,6 +92,102 @@ def run(case):
     out = {"ok": bool(ok), "failed": sorted(k for k, v in checks.items() if v is False and k != "scope_override")}
     if "scope_override" in checks:
         out["scope_override"] = checks["scope_override"]
+    return out
+
+
+def cases_v13_v14():
+    """Bundle formats 1.3 (signed rollout) and 1.4 (signed baseline_failures), the real airlock 1.3 SHIP bundle,
+    and re-signed (engine-key) malformations that only the semantic checks can catch."""
+    out = []
+
+    def add(name, base, trust, ops=(), **kw):
+        out.append({"name": name, "kind": "bundle", "base": base, "trust": list(trust), "ops": list(ops), **kw})
+
+    B13, AIR = ["bundle_v13_ml_dsa_65"], ["real_airlock_v13_ml_dsa_65"]
+    PS, QS = "pilot_scope_v13_sha3", "qualification_scope_v13_sha3"
+    V13, ST, V14 = "run-remediate-v13.json", "run-remediate-v13-staged.json", "run-remediate-v14.json"
+    AIRF = "real-airlock-v13-wi-8844c294.json"
+    # --- positives and the rollout / cap flags
+    add("1.3 cutover", V13, B13)
+    add("1.3 staged", ST, B13)
+    for base, label in ((V13, "cutover"), (ST, "staged")):
+        for want in ("staged", "cutover", "any"):
+            add(f"1.3 {label} require-rollout {want}", base, B13, flags={"require_rollout": want})
+    add("1.3 cutover require-scope pilot", V13, B13, flags={"require_scope": PS})
+    add("1.3 staged require-scope pilot", ST, B13, flags={"require_scope": PS})
+    add("1.3 require-scope wrong", V13, B13, flags={"require_scope": "ab" * 32})
+    add("1.3 cap 3 (no field)", V13, B13, flags={"max_baseline_failures": 3})
+    add("1.3 any-verdict", V13, B13, flags={"any_verdict": True})
+    add("1.2 require-rollout any", "run-remediate-v12.json", ["bundle_v12_ml_dsa_65"], flags={"require_rollout": "any"})
+    add("1.2 cap 3 (no field)", "run-remediate-v12.json", ["bundle_v12_ml_dsa_65"], flags={"max_baseline_failures": 3})
+    add("1.1 require-rollout any", "run-remediate-v11.json", ["bundle_v11_ml_dsa_65"], flags={"require_rollout": "any"})
+    add("1.0 require-rollout any", "run-ship.json", ["bundle_ml_dsa_65"], flags={"require_rollout": "any"})
+    add("1.4 default cap", V14, B13)
+    for n in (0, 1, 2, 3, 1000):
+        add(f"1.4 cap {n}", V14, B13, flags={"max_baseline_failures": n})
+    for want in ("staged", "cutover", "any"):
+        add(f"1.4 cap 2 require-rollout {want}", V14, B13, flags={"max_baseline_failures": 2, "require_rollout": want})
+    add("1.4 cap 2 require-scope qualification", V14, B13, flags={"max_baseline_failures": 2, "require_scope": QS})
+    add("1.4 cap 2 require-scope pilot", V14, B13, flags={"max_baseline_failures": 2, "require_scope": PS})
+    add("1.4 cap 2 policy flags", V14, B13, flags={"max_baseline_failures": 2, "min_mutation_score": 0.5, "min_mutants": 1})
+    # --- the real airlock 1.3 SHIP bundle (engine docs/demo/airlock-hold-policy)
+    add("airlock 1.3 ship", AIRF, AIR)
+    add("airlock require-scope", AIRF, AIR, flags={"require_scope": PS})
+    add("airlock require-rollout staged", AIRF, AIR, flags={"require_rollout": "staged", "require_scope": PS})
+    add("airlock require-rollout cutover", AIRF, AIR, flags={"require_rollout": "cutover"})
+    add("airlock require-rollout any", AIRF, AIR, flags={"require_rollout": "any"})
+    add("airlock cap 5", AIRF, AIR, flags={"max_baseline_failures": 5})
+    add("airlock wrong signer", AIRF, B13)
+    # --- re-signed (pinned engine key) malformations: only the semantic checks can catch them
+    for n in ("rollout-removed", "rollout-bogus"):
+        for want in (None, "staged", "cutover", "any"):
+            add(f"1.3 re-signed {n} require-rollout {want}", f"run-remediate-v13-{n}.json", B13,
+                flags={"require_rollout": want} if want else {})
+    for n in ("v13-baseline-field", "v12-baseline-field", "v14-as-v13", "v14-bad-sha3", "v14-unsorted",
+              "v14-duplicate-tests", "v14-count-mismatch", "v14-empty", "v14-missing-field", "v14-count-float",
+              "v14-count-bool", "v14-sha3-upper", "v14-tests-non-string"):
+        add(f"re-signed {n}", f"run-remediate-{n}.json", B13, flags={})
+        add(f"re-signed {n} cap 99", f"run-remediate-{n}.json", B13, flags={"max_baseline_failures": 99})
+    add("1.4 re-signed no rollout cap 5", "run-remediate-v14-no-rollout.json", B13, flags={"max_baseline_failures": 5})
+    add("1.4 re-signed no rollout require-rollout any", "run-remediate-v14-no-rollout.json", B13,
+        flags={"max_baseline_failures": 5, "require_rollout": "any"})
+    add("1.4 re-signed unicode ids cap 3", "run-remediate-v14-unicode-ids.json", B13, flags={"max_baseline_failures": 3})
+    add("1.4 re-signed unicode ids cap 4", "run-remediate-v14-unicode-ids.json", B13, flags={"max_baseline_failures": 4})
+    add("1.5 re-signed unknown version", "run-remediate-v15-unknown-version.json", B13, flags={"any_verdict": True})
+    add("1.2 re-signed relabelled 1.3 body (no rollout)", "run-remediate-v12-unknown-version.json",
+        ["bundle_v12_ml_dsa_65"], flags={"any_verdict": True})
+    add("1.2 re-signed relabelled 1.3 body require-rollout any", "run-remediate-v12-unknown-version.json",
+        ["bundle_v12_ml_dsa_65"], flags={"any_verdict": True, "require_rollout": "any"})
+    # --- edits without re-signing: the signature covers rollout, baseline_failures and the version
+    for base, flags, label in ((V13, {"require_rollout": "any"}, "1.3"), (ST, {"require_rollout": "staged"}, "1.3 staged"),
+                               (V14, {"max_baseline_failures": 2}, "1.4"),
+                               (AIRF, {"require_rollout": "staged"}, "airlock")):
+        tr = AIR if base == AIRF else B13
+        paths = [(["bundle", "rollout", "strategy"], "cutover"), (["bundle", "rollout", "strategy"], "staged"),
+                 (["bundle", "rollout", "protection_at_default"], "full"), (["bundle", "rollout"], None),
+                 (["bundle", "bundle_version"], "1.2"), (["bundle", "bundle_version"], "1.3"),
+                 (["bundle", "bundle_version"], "1.4"), (["bundle", "bundle_version"], "1.5")]
+        if base == V14:
+            paths += [(["bundle", "baseline_failures", "count"], 1), (["bundle", "baseline_failures", "count"], 0),
+                      (["bundle", "baseline_failures", "tests"], []), (["bundle", "baseline_failures", "sha3"], "0" * 64),
+                      (["bundle", "baseline_failures", "tests", 0], "x"), (["bundle", "baseline_failures"], None)]
+        for path, val in paths:
+            add(f"unsigned edit {label} {'.'.join(map(str, path))}={val}", base, tr, [{"set": path, "value": val}],
+                flags=flags)
+        add(f"unsigned edit {label} delete rollout", base, tr, [{"delete": ["bundle", "rollout"]}], flags=flags)
+    add("unsigned edit 1.4 delete baseline_failures", V14, B13, [{"delete": ["bundle", "baseline_failures"]}],
+        flags={"max_baseline_failures": 2})
+    add("unsigned edit 1.3 add baseline_failures", V13, B13,
+        [{"set": ["bundle", "baseline_failures"], "value": {"count": 1, "tests": ["a"], "sha3": "0" * 64}}],
+        flags={"max_baseline_failures": 2})
+    add("unsigned edit 1.4 signature bit", V14, B13, [{"flip_b64": ["bundle", "signature", "signature_b64"], "bit": 3}],
+        flags={"max_baseline_failures": 2})
+    for k in ("inventory", "plan", "inference", "policy_definition", "scope_document"):
+        add(f"1.4 run record without {k}", V14, B13, [{"delete": [k]}], flags={"max_baseline_failures": 2})
+        add(f"1.3 staged run record without {k}", ST, B13, [{"delete": [k]}])
+    add("1.4 tamper inventory finding", V14, B13, [{"set": ["inventory", "findings", 0, "rule"], "value": "RSA"}],
+        flags={"max_baseline_failures": 2})
+    add("1.3 tamper policy_definition", ST, B13, [{"set": ["policy_definition", "id"], "value": "other"}])
     return out
 
 
@@ -173,6 +270,7 @@ def cases():
     add("tamper public key bit", "bundle", G, VS, [{"flip_b64": ["bundle", "signature", "public_key_b64"], "bit": 3}])
     add("transplanted signature", "bundle", G, VS, [{"swap_from": "verify/bad/unpinned-signer.json", "path": ["bundle", "signature"]}])
     add("eligibility from unpinned run", "bundle", G, VS, [{"swap_from": "verify/bad/unpinned-signer.json", "path": ["bundle", "eligibility"]}])
+    out += cases_v13_v14()
     # --- anchor format 2
     A2 = ["anchor_ml_dsa_65", "anchor_slh_dsa_sha2_128f"]
     add("f2 run anchor", "anchor", "run-ship.json.anchor.json", A2, evidence="run-ship.json")
