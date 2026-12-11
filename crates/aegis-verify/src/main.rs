@@ -6,10 +6,11 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use aegis_attest_core::anchor3::parse_utc;
+use aegis_attest_core::verify::RolloutRequirement;
 use aegis_attest_core::{
     BundlePolicy, TrustSet, json, verify_anchor, verify_bundle, verify_reanchor_artifact,
 };
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 
 #[derive(Parser)]
 #[command(
@@ -19,6 +20,24 @@ use clap::{Args, Parser, Subcommand};
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
+}
+
+/// `--require-rollout` values (reference verifier: staged, cutover, any).
+#[derive(Clone, Copy, ValueEnum)]
+enum Rollout {
+    Staged,
+    Cutover,
+    Any,
+}
+
+impl From<Rollout> for RolloutRequirement {
+    fn from(r: Rollout) -> Self {
+        match r {
+            Rollout::Staged => RolloutRequirement::Staged,
+            Rollout::Cutover => RolloutRequirement::Cutover,
+            Rollout::Any => RolloutRequirement::Any,
+        }
+    }
 }
 
 #[derive(Args)]
@@ -59,6 +78,14 @@ enum Cmd {
         /// (SHA3-256 of the canonical scope document, 64 hex chars).
         #[arg(long, value_name = "SCOPE_SHA3")]
         require_scope: Option<String>,
+        /// Require a format 1.3+ bundle whose signed rollout.strategy is staged, cutover, or either
+        /// (any). A bundle older than 1.3 fails only this check.
+        #[arg(long, value_name = "STRATEGY", value_enum)]
+        require_rollout: Option<Rollout>,
+        /// Accept a format 1.4 bundle that signs up to N tests which already failed before the
+        /// patch (default 0: a 1.4 bundle fails unless you opt in).
+        #[arg(long, value_name = "N")]
+        max_baseline_failures: Option<u64>,
     },
     /// Verify a re-anchor record against the exact evidence bytes.
     Anchor {
@@ -127,6 +154,8 @@ fn main() -> ExitCode {
             base_commit,
             allow_scope_override,
             require_scope,
+            require_rollout,
+            max_baseline_failures,
         } => {
             if let Some(sha) = base_commit
                 && (!(7..=64).contains(&sha.len()) || !sha.bytes().all(|b| b.is_ascii_hexdigit()))
@@ -165,6 +194,8 @@ fn main() -> ExitCode {
                 min_mutants: *min_mutants,
                 max_equivalent: *max_equivalent,
                 base_commit: base_commit.as_ref().map(|s| s.to_ascii_lowercase()),
+                require_rollout: require_rollout.map(RolloutRequirement::from),
+                max_baseline_failures: *max_baseline_failures,
             };
             verify_bundle(&bytes, &trust, &policy)
         }

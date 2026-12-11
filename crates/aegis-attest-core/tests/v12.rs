@@ -224,16 +224,8 @@ fn engine_resigned_fixtures_fail_exactly_the_targeted_check() {
             "run-remediate-v12-policy-mismatch.json",
             &["eligibility_policy_matches_subject", "policy_hash_matches"],
         ),
-        // unknown versions are also parsed with 1.0 leaves, so the Merkle checks fail too
-        (
-            "run-remediate-v12-unknown-version.json",
-            &[
-                "known_bundle_version",
-                "format_supported",
-                "merkle_root_recomputed_matches",
-                "leaf_count_matches",
-            ],
-        ),
+        // (run-remediate-v12-unknown-version.json is a 1.2 body relabelled 1.3: since the 1.3
+        // follow-up that is a known version; tests/v13_v14.rs covers it, and "1.5" stays unknown)
     ] {
         let r = verify_with(&load(f), &t, &any());
         assert!(!r.ok, "{f} accepted");
@@ -379,8 +371,8 @@ fn resigned_eligibility_edits_fail_their_check() {
             &["scope_not_overridden"],
         ),
         (
-            "version 1.3",
-            Box::new(|b| set(&b, "bundle_version", s("1.3"))),
+            "version 1.5",
+            Box::new(|b| set(&b, "bundle_version", s("1.5"))),
             &[
                 "known_bundle_version",
                 "format_supported",

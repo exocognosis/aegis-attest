@@ -6,7 +6,7 @@ Open format and standalone verifier for **post-quantum migration attestations**.
 it to hybrid ML-DSA / ML-KEM, gates the change with mutation testing, and emits signed evidence. This repository
 holds the parts that anyone should be able to check without trusting (or licensing) the engine:
 
-- [`docs/ATTESTATION-FORMAT.md`](docs/ATTESTATION-FORMAT.md): the bundle (formats 1.0, 1.1 and 1.2), re-anchor (format 2) and artifact re-anchor (anchor format 3) spec, plus the relying-party policy flags
+- [`docs/ATTESTATION-FORMAT.md`](docs/ATTESTATION-FORMAT.md): the bundle (formats 1.0 to 1.4), re-anchor (format 2) and artifact re-anchor (anchor format 3) spec, plus the relying-party policy flags
 - [`docs/CANONICAL-JSON.md`](docs/CANONICAL-JSON.md): canonicalization rules and the exact gaps vs RFC 8785
 - `aegis-attest-core`: Rust library (canonical JSON, RFC 6962 Merkle with SHA3-256, ML-DSA-65 / SLH-DSA verification, Ed25519 re-check for anchor format 3)
 - `aegis-verify`: CLI and a GitHub Action you can make a required PR check
@@ -23,6 +23,15 @@ cargo install --path crates/aegis-verify
 ```bash
 aegis-verify bundle aegis-run.json --trust <signer-fingerprint> --require-scope <pilot scope sha3> \
   --min-mutation-score 1.0 --min-mutants 3 --max-equivalent 0 --base-commit <sha>
+```
+
+Today's engine emits format 1.3 for every attested SHIP (a signed `rollout` record). `--require-rollout staged|cutover|any`
+requires it; a 1.4 bundle (tests that already failed before the patch were tolerated) fails unless you opt in with
+`--max-baseline-failures N`:
+
+```bash
+aegis-verify bundle aegis-run.json --trust <signer-fingerprint> --require-scope <pilot scope sha3> \
+  --require-rollout any --max-baseline-failures 0
 ```
 
 ```bash
@@ -62,7 +71,8 @@ The JSON report on stdout uses the same check names as the Python reference veri
 
 Inputs: `mode` (`bundle` | `anchor` | `reanchor-artifact`), `file`, `evidence` (the evidence or artifact for the two
 anchor modes), `trusted-keys`, `classical-trusted-keys`, `anchored-not-after`, `any-verdict`, `min-mutation-score`,
-`min-mutants`, `max-equivalent`, `base-commit`, `allow-scope-override`, `require-scope`. The job fails unless the record verifies.
+`min-mutants`, `max-equivalent`, `base-commit`, `allow-scope-override`, `require-scope`, `require-rollout`,
+`max-baseline-failures`. The job fails unless the record verifies.
 
 ## What is tested
 
@@ -80,13 +90,20 @@ anchor modes), `trusted-keys`, `classical-trusted-keys`, `anchored-not-after`, `
   tamper case (engine-re-signed ghost finding, duplicate ids, policy mismatch and unknown version, plus Rust-re-signed
   edits of every eligibility rule), every leaf of `policy_definition` and `scope_document` and of the signed body is
   mutated, a signed scope override fails unless `--allow-scope-override`, and `--require-scope` refuses 1.0/1.1 bundles.
+- **Formats 1.3 and 1.4** (`tests/v13_v14.rs`, `crates/aegis-verify/tests/cli.rs`): engine run records (cutover and
+  staged rollout, two tolerated baseline failures) and the real airlock SHIP bundle (`fixtures/real-airlock-v13-wi-8844c294.json`,
+  copied from the engine's `docs/demo/airlock-hold-policy`) verify byte-for-byte with `--trust` and `--require-scope`;
+  each new check (`policy_rollout`, `baseline_failures_well_formed`, `policy_baseline_failures`) has a passing case
+  and engine-re-signed failing cases; `rollout`, `baseline_failures` and the version are signed (an unsigned edit breaks
+  the signature); a `baseline_failures` field under any version but 1.4 is malformed; a 1.4 bundle fails at the default
+  cap of 0.
 - **aegis-pqc main** (`tests/main_vectors.rs`): known-good / known-bad verify examples, regenerated with the engine's
   own `tools/make-verify-examples.py` at 393eedc, each rejected for its documented reason; the policy flags (mutation
   score, judged mutants, equivalents, base commit) and a signed `subject.dependencies`.
 - **Anchor format 3** (`tests/anchor3.rs`): an engine `reanchor-artifact` record on a self-authored CycloneDX SBOM verifies; the
   documented threat cases (unpinned classical key, garbage classical signature) fail on their check; separate pin
   sets, the cutoff, format 2/3 separation, a re-signed edit per check, and about 14,000 tampered inputs, all rejected.
-- **Python vs Rust** (`tests/differential.rs`): 156 cases (formats 1.0 to 1.2, anchor formats 2 and 3, the policy
+- **Python vs Rust** (`tests/differential.rs`): 290 cases (formats 1.0 to 1.4 including the real airlock bundle, anchor formats 2 and 3, the policy
   flags, the type-confused format-3 records from the engine's tests, and tampered variants of each). The Python verdicts
   are recorded from `tools/aegis-verify.py` by `fixtures/differential/record_python.py`; Rust must reach the same
   verdict on every case, and the same failing checks apart from the documented differences.
@@ -99,6 +116,10 @@ reuses its recorded-model test helpers, so no network); their key is pinned as `
 from an engine checkout at commit 35e983f; their key is `bundle_v12_ml_dsa_65` and the default pilot scope hash is
 `pilot_scope_v12_sha3`. The aegis-pqc main fixtures (`fixtures/verify/`, `fixtures/anchor3/`) come from
 `fixtures/generate_main.py <engine tree> <commit>`, run with the engine's environment on an export of main.
+The 1.3 and 1.4 fixtures come from `fixtures/generate_v13_v14.py <engine tree>` (engine commit c62155f, exported with
+`git archive` so a dirty checkout cannot leak in; set `AEGIS_ENGINE_COMMIT`); their key is `bundle_v13_ml_dsa_65`, and the
+pilot and qualification scope hashes are `pilot_scope_v13_sha3` and `qualification_scope_v13_sha3`. The corpus is
+re-recorded with `fixtures/differential/record_python.py <engine tree> <commit>`.
 
 ## Status
 

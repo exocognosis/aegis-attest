@@ -21,6 +21,8 @@ const ANY: BundlePolicy = BundlePolicy {
     min_mutants: None,
     max_equivalent: None,
     base_commit: None,
+    require_rollout: None,
+    max_baseline_failures: None,
 };
 
 fn v11_trust() -> TrustSet {

@@ -23,6 +23,8 @@ const ANY: BundlePolicy = BundlePolicy {
     min_mutants: None,
     max_equivalent: None,
     base_commit: None,
+    require_rollout: None,
+    max_baseline_failures: None,
 };
 
 fn bundle_ok(doc: &Value, t: &TrustSet) -> bool {
@@ -273,6 +275,8 @@ fn policy_failures_are_rejected() {
         min_mutants: None,
         max_equivalent: None,
         base_commit: None,
+        require_rollout: None,
+        max_baseline_failures: None,
     };
     tally.expect_rejected(
         "hold kill_rate 2/3 < 0.9",

@@ -1,4 +1,4 @@
-//! Bundle (formats 1.0, 1.1 and 1.2) and re-anchor record (format 2) verification.
+//! Bundle (formats 1.0 to 1.4) and re-anchor record (format 2) verification.
 //!
 //! Check names match the Python reference verifier (`tools/aegis-verify.py`) so
 //! reports from both can be diffed. Checks this verifier adds on top of the
@@ -19,9 +19,39 @@ pub const BUNDLE_VERSION_1_1: &str = "1.1";
 /// Bundle format of remediation runs with eligibility: 1.1 plus the signed
 /// `eligibility` object (finding ids, policy hash, pilot scope hash and override).
 pub const BUNDLE_VERSION_1_2: &str = "1.2";
-/// Every bundle format this verifier accepts.
-pub const SUPPORTED_BUNDLE_VERSIONS: [&str; 3] =
-    [BUNDLE_VERSION, BUNDLE_VERSION_1_1, BUNDLE_VERSION_1_2];
+/// Bundle format 1.3: 1.2 plus the signed `rollout` record (`strategy` staged or cutover).
+pub const BUNDLE_VERSION_1_3: &str = "1.3";
+/// Bundle format 1.4: 1.3 plus the signed `baseline_failures` list (tests tolerated as already
+/// failing before the patch). Verifies only when the relying party opts in (`--max-baseline-failures`).
+pub const BUNDLE_VERSION_1_4: &str = "1.4";
+/// Every bundle format this verifier accepts, oldest first (each extends the previous one).
+pub const SUPPORTED_BUNDLE_VERSIONS: [&str; 5] = [
+    BUNDLE_VERSION,
+    BUNDLE_VERSION_1_1,
+    BUNDLE_VERSION_1_2,
+    BUNDLE_VERSION_1_3,
+    BUNDLE_VERSION_1_4,
+];
+
+/// True when `version` is a known format at or after `first` (reference: `_since`).
+fn since(version: Option<&str>, first: &str) -> bool {
+    let idx = |v: &str| SUPPORTED_BUNDLE_VERSIONS.iter().position(|x| *x == v);
+    match (version.and_then(idx), idx(first)) {
+        (Some(v), Some(f)) => v >= f,
+        _ => false,
+    }
+}
+
+/// Rollout strategy a relying party requires (reference: `--require-rollout staged|cutover|any`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RolloutRequirement {
+    /// Signed `rollout.strategy` is `staged`.
+    Staged,
+    /// Signed `rollout.strategy` is `cutover`.
+    Cutover,
+    /// Either of the two.
+    Any,
+}
 pub const MERKLE_TREE: &str = "RFC6962-SHA3-256";
 pub const SIG_DOMAIN: &[u8] = b"AEGIS-BUNDLE-v1\n";
 pub const ANCHOR_PREFIX: &str = "AEGIS-REANCHOR-1";
@@ -48,6 +78,13 @@ pub struct BundlePolicy {
     /// Pilot verification: require a 1.2 bundle signed under exactly this scope hash
     /// (64 lowercase hex). 1.0 and 1.1 bundles never match (reference: `--require-scope`).
     pub require_scope: Option<String>,
+    /// Require a format 1.3 or later bundle whose signed `rollout.strategy` matches
+    /// (`policy_rollout`). Older bundles fail only this check.
+    pub require_rollout: Option<RolloutRequirement>,
+    /// Most tolerated baseline failures to accept (`policy_baseline_failures`). `None` is 0: a
+    /// format 1.4 bundle (or any bundle carrying `baseline_failures`) verifies only when the
+    /// relying party opts in. Bundles without the field count as 0.
+    pub max_baseline_failures: Option<u64>,
 }
 
 /// Outcome of a verification. `ok` is the only field a caller needs to gate on.
@@ -193,8 +230,8 @@ pub fn verify_bundle_value(doc: &Value, trust: &TrustSet, policy: &BundlePolicy)
     let field = |k: &str| b.get(k).and_then(Value::as_str);
 
     let version = field("bundle_version");
-    let v12 = version == Some(BUNDLE_VERSION_1_2);
-    let v11 = version == Some(BUNDLE_VERSION_1_1) || v12;
+    let v12 = since(version, BUNDLE_VERSION_1_2);
+    let v11 = since(version, BUNDLE_VERSION_1_1);
     r.checks.push((
         "known_bundle_version",
         version.is_some_and(|v| SUPPORTED_BUNDLE_VERSIONS.contains(&v)),
@@ -273,6 +310,14 @@ pub fn verify_bundle_value(doc: &Value, trust: &TrustSet, policy: &BundlePolicy)
         false
     };
 
+    let baseline_present =
+        version == Some(BUNDLE_VERSION_1_4) || b.contains_key("baseline_failures");
+    let baseline_ok = baseline_failures_ok(b);
+    if baseline_present {
+        r.checks
+            .push(("baseline_failures_well_formed", baseline_ok.is_some()));
+    }
+
     r.verdict = field("verdict").map(str::to_owned);
     if v12 && !policy.allow_scope_override {
         r.policy.push(("scope_not_overridden", !overridden));
@@ -295,6 +340,18 @@ pub fn verify_bundle_value(doc: &Value, trust: &TrustSet, policy: &BundlePolicy)
         ));
     }
     relying_party_policy(b, policy, &mut r);
+    rollout_policy(b, policy, &mut r);
+    // Evaluated for a 1.4 bundle and for a `baseline_failures` field under any version (default
+    // cap 0); otherwise only when the relying party passed a cap, and then trivially true.
+    if baseline_present {
+        let cap = policy.max_baseline_failures.unwrap_or(0);
+        r.policy.push((
+            "policy_baseline_failures",
+            baseline_ok.is_some_and(|count| count <= u128::from(cap)),
+        ));
+    } else if policy.max_baseline_failures.is_some() {
+        r.policy.push(("policy_baseline_failures", true));
+    }
     r.finish()
 }
 
@@ -324,6 +381,52 @@ pub fn mutation_score(gate: Option<&Value>) -> Option<f64> {
     };
     let judged = total - eq;
     (judged > 0 && (0..=judged).contains(&killed)).then(|| killed as f64 / judged as f64)
+}
+
+/// Format 1.4: the signed list of tests tolerated as already failing is well formed and
+/// self-consistent. Returns its `count` when so. Malformed under any version but 1.4:
+/// version 1.4, an object with `tests` a sorted list of unique strings, `count` a JSON integer
+/// equal to `len(tests) > 0`, and `sha3` the lowercase hex SHA3-256 of `canonical_json(tests)`.
+fn baseline_failures_ok(b: &BTreeMap<String, Value>) -> Option<u128> {
+    if b.get("bundle_version").and_then(Value::as_str) != Some(BUNDLE_VERSION_1_4) {
+        return None;
+    }
+    let bf = b
+        .get("baseline_failures")
+        .filter(|v| v.as_object().is_some())?;
+    let tests = bf.get("tests")?;
+    let list = tests.as_array()?;
+    let strs: Vec<&str> = list.iter().map(Value::as_str).collect::<Option<_>>()?;
+    // strictly increasing: sorted and unique (UTF-8 byte order is code point order)
+    let sorted_unique = strs.windows(2).all(|w| w[0] < w[1]);
+    let Some(Value::Int(count)) = bf.get("count") else {
+        return None;
+    };
+    let n = strs.len();
+    let well_formed = sorted_unique
+        && n > 0
+        && *count == n.to_string()
+        && bf.get("sha3").and_then(Value::as_str)
+            == Some(merkle::sha3_hex(&tests.canonical()).as_str());
+    well_formed.then_some(n as u128)
+}
+
+/// `--require-rollout` (reference: `policy_rollout`): a 1.3+ bundle whose signed
+/// `rollout.strategy` is staged or cutover as asked.
+fn rollout_policy(b: &BTreeMap<String, Value>, policy: &BundlePolicy, r: &mut Report) {
+    let Some(want) = policy.require_rollout else {
+        return;
+    };
+    let version = b.get("bundle_version").and_then(Value::as_str);
+    let ro = b.get("rollout").filter(|v| v.as_object().is_some());
+    let strategy = ro.and_then(|ro| ro.get("strategy")).and_then(Value::as_str);
+    let ok = since(version, BUNDLE_VERSION_1_3)
+        && match want {
+            RolloutRequirement::Staged => strategy == Some("staged"),
+            RolloutRequirement::Cutover => strategy == Some("cutover"),
+            RolloutRequirement::Any => matches!(strategy, Some("staged" | "cutover")),
+        };
+    r.policy.push(("policy_rollout", ok));
 }
 
 /// Relying-party policy flags (reference: PR #29), over signed fields only.

@@ -38,6 +38,9 @@ jobs:
           print("a3cutoff=" + t["anchor3_cutoff_utc"])
           print("verify=" + open("fixtures/verify/trusted-signer.txt").read().strip())
           print("scope=" + open("fixtures/verify/scope-sha3.txt").read().strip())
+          print("airlock=" + t["real_airlock_v13_ml_dsa_65"])
+          print("pilot13=" + t["pilot_scope_v13_sha3"])
+          print("v13=" + t["bundle_v13_ml_dsa_65"])
           PY
       - name: Bundle verifies
         uses: ./
@@ -58,6 +61,19 @@ jobs:
           file: fixtures/verify/good/aegis-run.json
           trusted-keys: ${{ steps.fp.outputs.verify }}
           require-scope: ${{ steps.fp.outputs.scope }}
+      - name: Real airlock 1.3 SHIP bundle verifies (staged rollout, pilot scope)
+        uses: ./
+        with:
+          file: fixtures/real-airlock-v13-wi-8844c294.json
+          trusted-keys: ${{ steps.fp.outputs.airlock }}
+          require-scope: ${{ steps.fp.outputs.pilot13 }}
+          require-rollout: staged
+      - name: Format 1.4 bundle verifies once the cap covers its tolerated failures
+        uses: ./
+        with:
+          file: fixtures/run-remediate-v14.json
+          trusted-keys: ${{ steps.fp.outputs.v13 }}
+          max-baseline-failures: "2"
       - name: Artifact re-anchor (format 3) verifies
         uses: ./
         with:
