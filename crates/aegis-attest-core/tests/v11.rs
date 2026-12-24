@@ -23,6 +23,7 @@ const ANY: BundlePolicy = BundlePolicy {
     base_commit: None,
     require_rollout: None,
     max_baseline_failures: None,
+    require_system_gates: false,
 };
 
 fn v11_trust() -> TrustSet {

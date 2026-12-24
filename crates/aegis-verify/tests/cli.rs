@@ -481,3 +481,26 @@ fn fp_raw(role: &str) -> String {
     let end = start + rest[start..].find('"').unwrap();
     rest[start..end].to_string()
 }
+
+#[test]
+fn require_system_gates_flag() {
+    let b = fp("bundle_v15_ml_dsa_65");
+    let go = |f: &str, extra: &[&str]| {
+        let f = fx(f);
+        let mut a = vec!["bundle", f.as_str(), "--trust", b.as_str()];
+        a.extend(extra);
+        run(&a).0
+    };
+    let req = "--require-system-gates";
+    assert_eq!(go("run-remediate-v15.json", &[]), 0);
+    assert_eq!(go("run-remediate-v15.json", &[req]), 0);
+    assert_eq!(go("run-remediate-v15-not-applicable.json", &[]), 0);
+    assert_eq!(go("run-remediate-v15-not-applicable.json", &[req]), 1);
+    assert_eq!(
+        go(
+            "run-remediate-v15-ship-over-failed.json",
+            &["--any-verdict"]
+        ),
+        1
+    );
+}

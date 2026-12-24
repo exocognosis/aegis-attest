@@ -26,7 +26,6 @@ Re-signed with the pinned key, so only the semantic checks can catch the edit:
   run-remediate-v14-empty.json             count 0, tests []
   run-remediate-v14-missing-field.json     1.4 without `baseline_failures`
   run-remediate-v14-no-rollout.json        1.4 without `rollout`
-  run-remediate-v15-unknown-version.json   bundle_version "1.5"
   run-remediate-v14-count-float.json       count 2.0 (a float is not an integer)
   run-remediate-v14-count-bool.json        count true
   run-remediate-v14-sha3-upper.json        sha3 in upper-case hex
@@ -173,7 +172,6 @@ def main():
            lambda b: b.update(baseline_failures={"count": 0, "tests": [], "sha3": sha3_tests([])}))
     resign(v14, "run-remediate-v14-missing-field.json", lambda b: b.pop("baseline_failures"))
     resign(v14, "run-remediate-v14-no-rollout.json", lambda b: b.pop("rollout"))
-    resign(v13, "run-remediate-v15-unknown-version.json", lambda b: b.update(bundle_version="1.5"))
 
     def with_bf(**kw):
         def edit(b):

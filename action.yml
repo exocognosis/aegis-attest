@@ -59,9 +59,13 @@ inputs:
     required: false
     default: ""
   max-baseline-failures:
-    description: "Format 1.4: most tests already failing before the patch that the bundle may sign (default 0, so a 1.4 bundle fails unless you opt in; empty = 0)"
+    description: "Formats 1.4 and 1.5: most tests already failing before the patch that the bundle may sign (default 0, so a bundle listing any fails unless you opt in; empty = 0)"
     required: false
     default: ""
+  require-system-gates:
+    description: "`true` to require a format 1.5 bundle in which every system gate passed (not_applicable gates fail)"
+    required: false
+    default: "false"
 outputs:
   report:
     description: "Path to the JSON verification report"
@@ -93,6 +97,7 @@ runs:
         AV_REQUIRE_SCOPE: ${{ inputs.require-scope }}
         AV_REQUIRE_ROLLOUT: ${{ inputs.require-rollout }}
         AV_MAX_BASELINE: ${{ inputs.max-baseline-failures }}
+        AV_REQUIRE_GATES: ${{ inputs.require-system-gates }}
       run: |
         set -euo pipefail
         bin="$GITHUB_ACTION_PATH/target/release/aegis-verify"
@@ -114,6 +119,7 @@ runs:
           [ -n "$AV_BASE" ] && args+=(--base-commit "$AV_BASE")
           [ -n "$AV_REQUIRE_ROLLOUT" ] && args+=(--require-rollout "$AV_REQUIRE_ROLLOUT")
           [ -n "$AV_MAX_BASELINE" ] && args+=(--max-baseline-failures "$AV_MAX_BASELINE")
+          [ "$AV_REQUIRE_GATES" = true ] && args+=(--require-system-gates)
         fi
         if [ "$AV_MODE" = reanchor-artifact ]; then
           for fp in $(printf '%s' "$AV_CLASSICAL" | tr ',\n' '  '); do args+=(--classical-trust "$fp"); done

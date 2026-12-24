@@ -45,5 +45,13 @@
     "engine_commit": "c62155f44f9e10704cbbb20d05264c04a6a09274",
     "python": "3.13.7"
   },
-  "real_airlock_v13_ml_dsa_65": "aa575ea4535bcb54f5712e7564516c63c4c7e91c62731064478964fa2502b124"
+  "real_airlock_v13_ml_dsa_65": "aa575ea4535bcb54f5712e7564516c63c4c7e91c62731064478964fa2502b124",
+  "bundle_v15_ml_dsa_65": "a2f5bcf8f3aee7bc90c8d14a66841a72412143bc0e037f6d5732c1dba761035e",
+  "pilot_scope_v15_sha3": "be3780db85f83eb487a6411a1d66a0ca62c3f645f2fe6ccc86d6cb1ef9c2b0d3",
+  "generated_by_v15": {
+    "engine": "aegis-pqc",
+    "engine_version": "1.0.0",
+    "engine_commit": "1c9a418aa024fa29ce93b7554b7b0eef67643ade",
+    "python": "3.12.8"
+  }
 }

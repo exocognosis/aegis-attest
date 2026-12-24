@@ -154,6 +154,7 @@ fn rust_verdict(case: &Value) -> Report {
                     other => panic!("bad require_rollout {other}"),
                 }),
                 max_baseline_failures: int("max_baseline_failures"),
+                require_system_gates: flag("require_system_gates") == Some(&Value::Bool(true)),
             };
             verify_bundle_value(&doc, &trust, &policy)
         }
@@ -175,11 +176,24 @@ fn rust_verdict(case: &Value) -> Report {
 fn rust_and_python_verdicts_agree_on_every_case() {
     let corpus = load("differential/corpus.json");
     let cases = corpus.get("cases").unwrap().as_array().unwrap();
+    let mut diverge = 0;
     let (mut agree, mut accepted, mut disagree, mut name_diffs) = (0, 0, Vec::new(), Vec::new());
     for case in cases {
         let name = case.get("name").unwrap().as_str().unwrap();
         let py = case.get("python").unwrap();
         let py_ok = py.get("ok") == Some(&Value::Bool(true));
+        // A documented difference records the verdict Rust must reach instead (never a laxer one).
+        if let Some(want) = case.get("rust_ok") {
+            assert!(case.get("divergence").is_some() && py_ok, "{name}");
+            assert_eq!(
+                want,
+                &Value::Bool(false),
+                "{name}: Rust may only be stricter"
+            );
+            assert!(!rust_verdict(case).ok, "{name}");
+            diverge += 1;
+            continue;
+        }
         let r = rust_verdict(case);
         if r.ok == py_ok {
             agree += 1;
@@ -206,10 +220,10 @@ fn rust_and_python_verdicts_agree_on_every_case() {
         }
     }
     println!(
-        "differential: {agree}/{} cases agree ({accepted} accepted by both)",
+        "differential: {agree}/{} cases agree ({accepted} accepted by both), {diverge} documented as stricter in Rust",
         cases.len()
     );
-    assert!(cases.len() >= 280, "corpus too small: {}", cases.len());
+    assert!(cases.len() >= 480, "corpus too small: {}", cases.len());
     assert!(
         disagree.is_empty(),
         "{} disagreements:\n{}",
@@ -249,6 +263,10 @@ fn names_agree(name: &str, py: &Value, r: &Report, diffs: &mut Vec<String>) {
     let mut rust_only: BTreeSet<&str> = rust.difference(&pyf).copied().collect();
     rust_only
         .retain(|k| !["format_supported", "leaf_count_matches", "verdict_is_ship"].contains(k));
+    // Python compares a float count such as 0.0 equal to 0; both already reject the malformed gate.
+    if rust.contains("system_gates_consistent") && pyf.contains("system_gates_consistent") {
+        rust_only.remove("system_gates_evidence_matches");
+    }
     if rust_only.remove("scope_not_overridden")
         && py.get("scope_override") != Some(&Value::Bool(true))
     {

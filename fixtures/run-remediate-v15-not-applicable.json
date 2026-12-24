@@ -1,7 +1,7 @@
 {
   "inventory": {
     "tool": "aegis-pqc",
-    "version": "0.10.0",
+    "version": "1.0.0",
     "root": ".",
     "files_scanned": 5,
     "lines_scanned": 83,
@@ -50,6 +50,10 @@
     "tnfl_long_lived": 0,
     "by_algorithm": {
       "Ed25519": 4
+    },
+    "pqc_present": {
+      "algorithms": [],
+      "files": []
     },
     "nist_ir_8547": {
       "deprecate_quantum_vulnerable_after": "2030",
@@ -203,7 +207,8 @@
           "differential fuzz vs classical implementation",
           "mutation gate: tests must fail when PQC fix is reverted",
           "byte-for-byte behavioral equivalence on non-crypto outputs"
-        ]
+        ],
+        "pqc_present_sites": 0
       }
     ]
   },
@@ -215,8 +220,8 @@
       "model_requested": "recorded-model",
       "model_answered": "recorded-model",
       "schema_id": "aegis.patch_proposal.v1",
-      "prompt_sha3": "a689d155f77e62f67537c38d359c7023dd67c7083381584b2f2acfb92c3b4b2a",
-      "response_sha3": "ed8c81b4d893e1b4275bb5ab79b357a10fc21c1c335b7c6a96f407f84ea50ef2",
+      "prompt_sha3": "eb1ed6cd77491eecda3b03edde4d918e4fa548e6ff2997541d1a8b061baf1646",
+      "response_sha3": "eedeced9505065e22e830f733a3c93403491c349282adbc886d3e9504fec0659",
       "redactions": 0
     },
     {
@@ -226,7 +231,7 @@
       "model_requested": "recorded-model",
       "model_answered": "recorded-model",
       "schema_id": "aegis.test_proposal.v1",
-      "prompt_sha3": "d920b4600146f8f4cb80b7ff46841a568d8567356c3e33da231468b066df15dd",
+      "prompt_sha3": "5878867c4b54395a6ed9054d028df355bf7c672ea56ab202a7a90cba1186b934",
       "response_sha3": "903d6da6ba080d8d3d7ca9d50fa7dbb11b2ffa0b724b1cc4e2f54f528f4c0147",
       "redactions": 0
     }
@@ -271,7 +276,7 @@
     "task": "Migrate Ed25519 signing and verification to hybrid Ed25519 + ML-DSA-65 (FIPS 204): sign with both, accept only if both verify, preserve the public API, and persist the ML-DSA-65 key the same way the Ed25519 key is persisted.",
     "example": {
       "path": "example/hybrid_signer.py",
-      "sha3": "18f6eecdb5544277aae5c6fbf88232e93b527706e0fcdce277cb77b0457f57f7"
+      "sha3": "7bc3c0513cfcad9043461437df3752260a7bce6e8f5d6eb5f77b903da6098ce6"
     },
     "allowed_dependencies": [
       "pqcrypto",
@@ -281,21 +286,52 @@
   },
   "scope_document": {
     "scope": "aegis-pilot",
-    "version": "4",
-    "title": "Aegis-PQC design-partner pilot scope, version 4 (4-week pilot)",
+    "version": "6",
+    "title": "Aegis-PQC design-partner pilot scope, version 6 (4-week pilot)",
     "summary": "Aegis migrates only the exact code patterns listed here, only when every finding in a work item carries the listed evidence, and only through the full gate (existing tests, differential tests, 100% kill of patch-derived mutants, signed bundle). Everything else is inventoried and reported, never patched.",
     "policies": [
       {
         "policy": "ED25519 -> HYBRID-ED25519-MLDSA65",
         "languages": [
+          "Go",
           "Python",
           "Rust"
         ],
         "patterns": [
           "PY-ED25519-001",
+          "GO-ED25519-001",
           "RS-ED25519-001"
         ],
         "rollout": "staged"
+      },
+      {
+        "policy": "RSA -> HYBRID-RSA-MLDSA65",
+        "languages": [
+          "Python"
+        ],
+        "patterns": [
+          "PY-RSA-SIG-001"
+        ],
+        "rollout": "staged"
+      },
+      {
+        "policy": "ECDSA -> HYBRID-ECDSA-MLDSA65",
+        "languages": [
+          "Python"
+        ],
+        "patterns": [
+          "PY-ECDSA-001"
+        ],
+        "rollout": "staged"
+      },
+      {
+        "policy": "X25519 -> HYBRID-X25519-MLKEM768",
+        "languages": [
+          "Python"
+        ],
+        "patterns": [
+          "PY-X25519-001"
+        ]
       }
     ],
     "eligibility_evidence": [
@@ -323,13 +359,20 @@
     "max_files_per_item": 8,
     "verification": [
       "Run `aegis remediate <repo> --out <dir>` with the partner's model: the run record lists every finding by stable ID, the scope hash, and per item either a HOLD reason or a signed SHIP bundle.",
-      "For each SHIP item, verify the run record shipped in the PR (`.aegis/attestations/<work_item>.json`) with `python3 tools/aegis-verify.py bundle <record> --trust <signer fingerprint> --require-scope <scope hash printed in this document>`: signature, signer pin, inventory/plan hashes, Merkle root, policy hash and scope hash must all match, the bundle must be format 1.2 under exactly this scope (`aegis-pilot@2`), and the scope must not be overridden.",
+      "For each SHIP item, verify the run record shipped in the PR (`.aegis/attestations/<work_item>.json`) with `python3 tools/aegis-verify.py bundle <record> --trust <signer fingerprint> --require-scope <scope hash printed in this document>`: signature, signer pin, inventory/plan hashes, Merkle root, policy hash and scope hash must all match, the bundle must be format 1.3 or later under exactly this scope (`aegis-pilot@6`), and the scope must not be overridden.",
       "Re-run the repository's own test suite on the PR branch; a human reviews and opens every PR."
     ],
     "out_of_scope": [
-      "Any language other than Python and Rust, including Go Ed25519: not in this pilot version. Rust is in scope for ed25519-dalek (RS-ED25519-001) only, as a cutover; its tests run offline against crates vendored from crates.io (no git or alternate-registry dependencies).",
-      "X25519 -> X25519+ML-KEM-768 key agreement: not in this pilot version.",
-      "RSA, ECDSA, DSA/DH, JWT RS256/ES256, TLS configuration, X.509 certificates, SHA-1/MD5 and AES-ECB: inventoried and ranked only.",
+      "Any language other than Python, Rust and Go. Rust is in scope for ed25519-dalek (RS-ED25519-001) and Go for crypto/ed25519 (GO-ED25519-001), both as a cutover; their tests run offline against crates vendored from crates.io or a read-only Go module cache filled from proxy.golang.org (no git, alternate-registry or local-path dependencies, no Go workspaces or committed vendor/ directories).",
+      "X25519 key agreement is in scope for Python pyca/cryptography only (PY-X25519-001, cutover to X25519+ML-KEM-768); Go and Rust X25519 are not in this pilot version. The wire-contract and unscanned-site checks recognise signatures only: for key agreement and for Go they are recorded as not implemented, and the full gate (existing tests, differential tests, 100% mutant kill) is the protection.",
+      "Python RSA and ECDSA signatures are in scope for pyca/cryptography only (PY-RSA-SIG-001, PY-ECDSA-001), staged rollout.",
+      "DSA/DH, TLS configuration, X.509 certificates, SHA-1/MD5 and AES-ECB: inventoried and ranked only.",
+      "RSA encryption (OAEP, PKCS#1 v1.5 encryption) and ECDH key agreement: not migrated; they map to ML-KEM, not ML-DSA, and the item HOLDs as `non_signature`.",
+      "Signatures in a standard format that software outside the repository checks (JWT RS256/ES256/PS256, X.509, TLS, SSH, PGP, CMS): the item HOLDs as `external_format`.",
+      "Prehashed signing (`utils.Prehashed`): the item HOLDs as `prehashed`, because ML-DSA signs the message, not a digest.",
+      "ECDSA on the secp256k1 curve: the item HOLDs as `curve_secp256k1`.",
+      "A Python file that signs with RSA or ECDSA and also with another signature scheme (Ed25519, RSA, ECDSA, DSA): the RSA/ECDSA item HOLDs as `mixed_signature`.",
+      "Go, Rust and TypeScript RSA and ECDSA are not in this pilot version.",
       "Ed25519 used through any library or wrapper other than pyca/cryptography (PyNaCl, ed25519 package, home-grown wrappers): the item HOLDs on an unrecognised construct.",
       "A work item with no anchor (only string literals or code that matches no pattern), with a string literal that is a protocol or algorithm identifier (`wire_identifier`: SSH key types and KEX names, JOSE crv/alg values), or with a file that cannot be parsed: the item HOLDs before any model call.",
       "Test files, vendored (including `_vendor/`), generated and migration code, and code that is already hybrid (`already_hybrid`): inventoried, never targeted.",
@@ -341,18 +384,19 @@
   "bundle": {
     "bundle_version": "1.5",
     "tool": "aegis-pqc",
-    "tool_version": "0.10.0",
-    "created_at_utc": "2026-12-11T12:35:45.211946+00:00",
+    "tool_version": "1.0.0",
+    "created_at_utc": "2026-12-24T15:26:31.206649+00:00",
     "merkle_tree": "RFC6962-SHA3-256",
-    "merkle_root": "c95015791e168f41f744fd944bc164667d68d9ad33bb5a6886075e2e72df0edf",
+    "merkle_root": "a552ab643c647bf5a266ddbd28ac146788d938efa8a6a9384f136051faf66101",
     "leaf_count": 7,
-    "plan_hash": "592df6a3a5b15fe4b91a487ea4295e9d58cab44edfd373e03b225493a9978419",
-    "inventory_hash": "18a3870bffce2a9a87741e76f9f49ad75530dc17b93995c2a75b13e3817fff97",
+    "plan_hash": "2eb55987ea0f0f9ad8faae94ff99586ba2cc755fe0d095b8a769a38f782ea11b",
+    "inventory_hash": "318b75e672b4a6b1a05801c3ed60bfb4e609c480719ad7c5b79ea63a66306d2f",
     "standards_coverage": {
       "FIPS 203": "ML-KEM-768 key establishment",
       "FIPS 204": "ML-DSA-65 signatures + bundle signing",
       "FIPS 205": "SLH-DSA-SHA2-128f long-lived anchors (see aegis reanchor)"
     },
+    "policy_profile": "nist-default",
     "mutation_gate": {
       "work_item": "wi-c1308118",
       "total_mutants": 10,
@@ -368,13 +412,13 @@
         "drop-pqc-sign": 1
       },
       "mutants": [
-        "66340d465a4c",
-        "5a6fe94a07d4",
-        "4a96cfe94e0f",
-        "2453209cd2b4",
-        "c9a3c9963d32",
-        "772f2efa23b1",
-        "02763902e868",
+        "f7113fafce6f",
+        "8afd1cb90500",
+        "b92268c1d271",
+        "d582723a70a5",
+        "6f3ed69b85d2",
+        "8a4b64d12085",
+        "2b78b4ff121f",
         "29216cca8478",
         "c4545f182166",
         "e840d4a5c106"
@@ -385,6 +429,13 @@
       ]
     },
     "verdict": "SHIP",
+    "policy_parameters": {
+      "used": [
+        "ML-DSA-65"
+      ],
+      "violations": [],
+      "hybrid": true
+    },
     "inference_leaf_count": 2,
     "subject": {
       "repo": "before",
@@ -395,7 +446,7 @@
         "tree_sha3": "57c9447d8058db7b506c75db87557e3bbd8599ed27cb4cc513031f706cc6db90"
       },
       "head": {
-        "tree_sha3": "efe12078d54a350f1aee99af5affec583f5de6fe5372407aa4e82527c635db39"
+        "tree_sha3": "7cc3344783f01297d2583d3445f08cda189505ddf342700a0aca84759c21b9e9"
       }
     },
     "eligibility": {
@@ -422,12 +473,12 @@
       "policy": {
         "id": "ED25519 -> HYBRID-ED25519-MLDSA65",
         "language": "Python",
-        "sha3": "aa9fbdd59198da6cba292a470713aef577308f5eb7d5ab0ffa14c45d5d8e6436"
+        "sha3": "664e822cf44a93ded7f75060bb87cee6f2f2dc988baf6bddf540d4c009362830"
       },
       "scope": {
         "id": "aegis-pilot",
-        "version": "4",
-        "sha3": "c078c8fa842a01b16129036b6a14551db92cba39dffe8dbbb332b8dac5b888a1",
+        "version": "6",
+        "sha3": "be3780db85f83eb487a6411a1d66a0ca62c3f645f2fe6ccc86d6cb1ef9c2b0d3",
         "override": false,
         "override_reason": ""
       }
@@ -435,14 +486,32 @@
     "rollout": {
       "strategy": "cutover"
     },
+    "system_gates": {
+      "schema": "aegis/system-gates/v1",
+      "gates": {
+        "taint_sinks_clean": {
+          "status": "not_applicable",
+          "reason": "not implemented for Go"
+        },
+        "state_equivalence_fuzz_runs": {
+          "status": "not_applicable",
+          "reason": "not implemented for Go"
+        },
+        "transport_boundary_check": {
+          "status": "not_applicable",
+          "reason": "not implemented for Go"
+        }
+      }
+    },
     "signature": {
       "algorithm": "ML-DSA-65 (FIPS 204)",
       "status": "SIGNED",
       "backend": "local-key-file",
-      "key_id": "a05420e379dc75ecd82dacebf2f9fffbc6e039fa231eb12bbefe7b45b5598703",
-      "public_key_b64": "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",
-      "signature_b64": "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",
+      "key_id": "a2f5bcf8f3aee7bc90c8d14a66841a72412143bc0e037f6d5732c1dba761035e",
+      "public_key_b64": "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",
+      "signature_b64": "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",
       "signed_message": "AEGIS-BUNDLE-v1 || hex(SHA3-256(canonical_json(bundle - signature)))"
     }
-  }
+  },
+  "system_gates_evidence": {}
 }
