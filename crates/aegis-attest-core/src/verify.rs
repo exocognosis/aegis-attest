@@ -415,7 +415,7 @@ pub fn mutation_score(gate: Option<&Value>) -> Option<f64> {
         return None;
     };
     let judged = total - eq;
-    (judged > 0 && (0..=judged).contains(&killed)).then(|| killed as f64 / judged as f64)
+    (judged > 0 && (0..=judged).contains(&killed)).then_some(killed as f64 / judged as f64)
 }
 
 /// Formats 1.4 and 1.5: the signed list of tests tolerated as already failing is well formed and
