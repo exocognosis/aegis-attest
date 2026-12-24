@@ -41,6 +41,7 @@ jobs:
           print("airlock=" + t["real_airlock_v13_ml_dsa_65"])
           print("pilot13=" + t["pilot_scope_v13_sha3"])
           print("v13=" + t["bundle_v13_ml_dsa_65"])
+          print("v15=" + t["bundle_v15_ml_dsa_65"])
           PY
       - name: Bundle verifies
         uses: ./
@@ -74,6 +75,12 @@ jobs:
           file: fixtures/run-remediate-v14.json
           trusted-keys: ${{ steps.fp.outputs.v13 }}
           max-baseline-failures: "2"
+      - name: Format 1.5 bundle verifies with every system gate required
+        uses: ./
+        with:
+          file: fixtures/run-remediate-v15.json
+          trusted-keys: ${{ steps.fp.outputs.v15 }}
+          require-system-gates: "true"
       - name: Artifact re-anchor (format 3) verifies
         uses: ./
         with:

@@ -22,6 +22,7 @@ pub mod anchor3;
 pub mod crypto;
 pub mod json;
 pub mod merkle;
+pub mod system_gates;
 pub mod trust;
 pub mod verify;
 

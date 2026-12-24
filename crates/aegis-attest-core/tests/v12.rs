@@ -388,8 +388,8 @@ fn resigned_eligibility_edits_fail_their_check() {
             &["scope_not_overridden"],
         ),
         (
-            "version 1.5",
-            Box::new(|b| set(&b, "bundle_version", s("1.5"))),
+            "version 1.6",
+            Box::new(|b| set(&b, "bundle_version", s("1.6"))),
             &[
                 "known_bundle_version",
                 "format_supported",

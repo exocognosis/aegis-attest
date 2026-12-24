@@ -9,7 +9,7 @@ anyone can write an independent verifier. Two independent verifiers exist: the P
 and the Rust `aegis-verify` in this repository (pure Rust, no network). Both are checked against the same
 engine-generated fixtures in [`fixtures/`](../fixtures).
 
-Status: **bundle formats 1.0 to 1.4**, **anchor formats 2 and 3**. Formats 1.0 to 1.2 and anchor formats track aegis-pqc main at 393eedc; 1.3 and 1.4 track c62155f. Pre-1.0: the format may change between minor releases.
+Status: **bundle formats 1.0 to 1.5**, **anchor formats 2 and 3**. Formats 1.0 to 1.2 and anchor formats track aegis-pqc main at 393eedc; 1.3 and 1.4 track c62155f; 1.5 tracks 1c9a418. Not yet covered here: ML-DSA-87 signing keys and `--require-policy`, and RFC 3161 tokens on anchor records (such an anchor verifies as before, but its token is neither checked nor reported). Pre-1.0: the format may change between minor releases.
 
 ## Bundle (format 1.0)
 
@@ -174,14 +174,46 @@ baseline_failures = {"count": k, "tests": [sorted pytest node ids], "sha3": SHA3
 
 **A verifier checking a 1.4 bundle must**:
 - do everything required for 1.3;
-- require `baseline_failures` to be well formed (`baseline_failures_well_formed`): bundle version exactly 1.4, an
+- require `baseline_failures` to be well formed (`baseline_failures_well_formed`): bundle version 1.4 or 1.5, an
   object whose `tests` is a list of strings, sorted and unique, `count` a JSON integer equal to `len(tests)` and greater
   than 0, and `sha3` the lowercase hex SHA3-256 of the canonical JSON of `tests`;
-- judge a `baseline_failures` field whatever the version string says: it is malformed under any version but 1.4, and a
+- judge a `baseline_failures` field whatever the version string says: it is malformed under any version but 1.4 and 1.5, and a
   1.4 bundle without it is malformed;
 - fail `policy_baseline_failures` when the field is malformed or `count` exceeds `--max-baseline-failures` (default 0),
   so a 1.4 bundle verifies only when the relying party opts in. A bundle without the field counts as 0; when
   `--max-baseline-failures` is given and there is no field, the check is reported as passing.
+
+## Bundle format 1.5 (system-level gates; proposed)
+
+Format 1.5 is format 1.3 plus one signed body field, `system_gates`. `baseline_failures` stays optional and is judged as
+in 1.4. `aegis remediate` emits 1.5 for every item that passes the mutation gate.
+
+```
+system_gates = {"schema": "aegis/system-gates/v1",
+                "gates": {"taint_sinks_clean": {...}, "state_equivalence_fuzz_runs": {...}, "transport_boundary_check": {...}}}
+```
+
+Exactly these three gates are present. Each has a `status` of `passed`, `failed`, or `not_applicable` with a non-blank
+`reason`. A passed or failed status must follow from the gate's own signed numbers (all counts are non-negative JSON
+integers):
+
+| Gate | Signed fields | Rule |
+|---|---|---|
+| `taint_sinks_clean` | `files_scanned`, `files_unparsed`, `unresolved`, `counts` {equality, hash, map_key, size}, `findings_sha3` | `unresolved == sum(counts)`; `passed` iff `unresolved` and `files_unparsed` are 0 |
+| `state_equivalence_fuzz_runs` | `runs` [{`regime`, `passed`, `returncode`, and `seed` when seeded}], `total_runs`, `passed_runs` | totals match `runs`; `passed` iff every run passed and both regimes (`seeded`, `unseeded`) ran |
+| `transport_boundary_check` | `caps`, `caps_sha3`, `objects` [{`sink`, `needed`, `cap`, ...}], `objects_checked`, `violations` | `caps_sha3 == SHA3-256(canonical_json(caps))`; counts match `objects`; `passed` iff every `needed <= cap` |
+
+**A verifier checking a 1.5 bundle must**:
+- do everything required for 1.3, and judge `baseline_failures` as in 1.4 when present;
+- require the field (`system_gates_present`). It is malformed under any other version;
+- require it to be well formed and self-consistent as above (`system_gates_consistent`);
+- reject a `SHIP` verdict over a `failed` gate, even when validly signed (`system_gates_support_verdict`);
+- for a run record, require `system_gates_evidence.taint_sinks_clean` to hash to `findings_sha3` and to hold exactly
+  `unresolved` findings (`system_gates_evidence_matches`), unless that gate is `not_applicable`;
+- with `--require-system-gates`, also reject older bundles and any gate that is not `passed` (`policy_system_gates`).
+
+The gates are the signer's claims about its own runs. A verifier can show that a claim is consistent, not that the runs
+happened.
 
 ## Re-anchor record (format 2)
 
@@ -257,6 +289,7 @@ usable mutation gate fails any mutation policy.
 | `--base-commit SHA` | `policy_base_commit` | `subject.base.git_commit` starts with SHA (7 to 64 hex characters, case-insensitive); null or absent fails |
 | `--require-rollout staged\|cutover\|any` | `policy_rollout` | format 1.3 or later with a signed `rollout.strategy` of that value (`any`: staged or cutover) |
 | `--max-baseline-failures N` | `policy_baseline_failures` | `baseline_failures.count <= N` (default 0; also evaluated, against 0, for every 1.4 bundle and any bundle carrying the field) |
+| `--require-system-gates` | `policy_system_gates` | format 1.5 and every system gate `passed` (no `failed`, no `not_applicable`) |
 
 ## What the signatures cover
 
@@ -273,9 +306,11 @@ top-level copy. The test `informational_fields_are_documented_as_unsigned` pins 
 
 ## Agreement with the Python reference
 
-`crates/aegis-attest-core/tests/differential.rs` replays 290 cases recorded from `tools/aegis-verify.py` (aegis-pqc
-c62155f; the 156 cases from the 393eedc corpus keep their verdicts, except three: the engine since fixed its two
-crashes below, and a 1.2 body relabelled 1.3 is now a known version). Rust and Python reach the same verdict on all of them. The failing check names also match, except:
+`crates/aegis-attest-core/tests/differential.rs` replays 555 cases recorded from `tools/aegis-verify.py` (aegis-pqc
+1c9a418). Rust and Python reach the same verdict on 554. The other is recorded in the corpus as a documented
+difference: for a `HOLD` bundle with a failed system gate, `--require-system-gates --any-verdict` passes in the
+reference, which applies its failed-gate rule only to `SHIP`. Rust rejects it, because the flag is specified as every
+gate `passed`. The failing check names also match, except:
 
 - Rust-only checks: `format_supported` and `leaf_count_matches` (stricter, below); `verdict_is_ship` (Python keeps the
   verdict as a string and decides on it outside `checks`); `scope_not_overridden`, which is Python's
@@ -285,6 +320,8 @@ crashes below, and a 1.2 body relabelled 1.3 is now a known version). Rust and P
 - At 393eedc two inputs crashed the Python reference with a traceback (exit 1), where Rust failed cleanly: a non-object
   `eligibility` with `--require-scope`, and a non-object `subject` in a 1.2 bundle. The reference at c62155f fails both
   cleanly.
+- `system_gates_evidence_matches` can fail in Rust only, when `unresolved` is a float such as `0.0`; both reject that
+  bundle through `system_gates_consistent`.
 
 ## Verifier strictness (Rust `aegis-verify` vs. the Python reference)
 
@@ -293,11 +330,12 @@ and rejects some inputs the Python reference tolerates:
 
 The rows marked 1.2 apply to every later format as well (1.3 and 1.4 are verified like 1.2). Nothing in the 1.3 and
 1.4 checks is stricter than the reference: `policy_rollout`, `baseline_failures_well_formed` and `policy_baseline_failures`
-have the same rules and names, and the differential corpus covers them.
+have the same rules and names, and the differential corpus covers them. For 1.5 the only difference is the
+`--require-system-gates` case above, plus counts above 2^128-1, which Rust treats as malformed.
 
 | Input | Python reference | Rust `aegis-verify` |
 |---|---|---|
-| `bundle_version` not `"1.0"` to `"1.4"` or `merkle_tree` != `"RFC6962-SHA3-256"` | not checked | rejected (`format_supported`) |
+| `bundle_version` not `"1.0"` to `"1.5"` or `merkle_tree` != `"RFC6962-SHA3-256"` | not checked | rejected (`format_supported`) |
 | `leaf_count` != number of recomputed leaves | not checked | rejected (`leaf_count_matches`) |
 | 1.1: `inference` missing, `null` or not an array | missing = empty list; `null` crashes; an object passes the count check (the Merkle check still fails) | rejected (`inference_leaf_count_matches`, `merkle_root_recomputed_matches`) |
 | 1.1: `inference_leaf_count` not a JSON integer (`3.0`, `true`) | accepted if `==` holds | rejected (`inference_leaf_count_matches`) |

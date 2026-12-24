@@ -526,14 +526,18 @@ fn engine_made_unicode_ids_hash_like_the_reference() {
 
 #[test]
 fn unknown_versions_still_fail_and_version_relabels_are_caught() {
-    let r = verify_file("run-remediate-v15-unknown-version.json", &any());
+    let r = verify_bundle(
+        &bytes("run-remediate-v16-unknown-version.json"),
+        &trust(&["bundle_v15_ml_dsa_65"]),
+        &any(),
+    );
     assert!(!r.ok);
     let f = failed(&r);
     assert!(
         f.contains(&"known_bundle_version") && f.contains(&"format_supported"),
         "{f:?}"
     );
-    for v in ["1.5", "2.0", "1.3 ", "1.4.0", ""] {
+    for v in ["1.6", "2.0", "1.3 ", "1.4.0", ""] {
         let doc = load(V13);
         let (d, t) = resign(&doc, |b| set(&b, "bundle_version", s(v)));
         let r = verify_bundle_value(&d, &t, &any());

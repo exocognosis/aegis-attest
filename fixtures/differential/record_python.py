@@ -80,7 +80,7 @@ def run(case):
     f = case.get("flags", {})
     if case["kind"] == "bundle":
         policy = {k: f[k] for k in ("min_mutation_score", "min_mutants", "max_equivalent", "base_commit",
-                                    "require_rollout", "max_baseline_failures") if k in f}
+                                    "require_rollout", "max_baseline_failures", "require_system_gates") if k in f}
         ok, checks = V.verify_bundle(doc, trusted, f.get("any_verdict", False), f.get("allow_scope_override", False),
                                      pin(f["require_scope"]) if "require_scope" in f else None, policy)
     elif case["kind"] == "anchor":
@@ -153,7 +153,6 @@ def cases_v13_v14():
         flags={"max_baseline_failures": 5, "require_rollout": "any"})
     add("1.4 re-signed unicode ids cap 3", "run-remediate-v14-unicode-ids.json", B13, flags={"max_baseline_failures": 3})
     add("1.4 re-signed unicode ids cap 4", "run-remediate-v14-unicode-ids.json", B13, flags={"max_baseline_failures": 4})
-    add("1.5 re-signed unknown version", "run-remediate-v15-unknown-version.json", B13, flags={"any_verdict": True})
     add("1.2 re-signed relabelled 1.3 body (no rollout)", "run-remediate-v12-unknown-version.json",
         ["bundle_v12_ml_dsa_65"], flags={"any_verdict": True})
     add("1.2 re-signed relabelled 1.3 body require-rollout any", "run-remediate-v12-unknown-version.json",
@@ -188,6 +187,97 @@ def cases_v13_v14():
     add("1.4 tamper inventory finding", V14, B13, [{"set": ["inventory", "findings", 0, "rule"], "value": "RSA"}],
         flags={"max_baseline_failures": 2})
     add("1.3 tamper policy_definition", ST, B13, [{"set": ["policy_definition", "id"], "value": "other"}])
+    return out
+
+
+def cases_v15():
+    """Bundle format 1.5 (signed system_gates). Each malformed or contradictory gate is an edit without re-signing:
+    the signature fails in both verifiers, and the comparison of failing check names covers the gate logic itself."""
+    out = []
+
+    def add(name, base, ops=(), trust=("bundle_v15_ml_dsa_65",), **kw):
+        out.append({"name": name, "kind": "bundle", "base": base, "trust": list(trust), "ops": list(ops), **kw})
+
+    V15, HOLD, NA = "run-remediate-v15.json", "run-remediate-v15-hold.json", "run-remediate-v15-not-applicable.json"
+    REQ, ANY = {"require_system_gates": True}, {"any_verdict": True}
+    add("1.5 ship", V15)
+    add("1.5 require-system-gates", V15, flags=REQ)
+    add("1.5 all policies", V15, flags={**REQ, "min_mutation_score": 1.0, "min_mutants": 1, "require_rollout": "cutover",
+                                        "require_scope": "pilot_scope_v15_sha3"})
+    add("1.5 wrong signer", V15, trust=("bundle_ml_dsa_65",))
+    add("1.5 baseline default cap", "run-remediate-v15-baseline.json")
+    for n in (1, 2):
+        add(f"1.5 baseline cap {n}", "run-remediate-v15-baseline.json", flags={"max_baseline_failures": n, **REQ})
+    add("1.5 not-applicable", NA)
+    add("1.5 not-applicable require", NA, flags=REQ)
+    add("1.5 honest hold", HOLD)
+    add("1.5 honest hold any-verdict", HOLD, flags=ANY)
+    add("1.5 honest hold any-verdict require", HOLD, flags={**ANY, **REQ},
+        rust_ok=False, divergence="the spec says every gate must be passed under --require-system-gates; the reference "
+                                  "only applies the failed-gate rule to a SHIP verdict")
+    add("1.5 hold evidence edited", HOLD, [{"set": ["system_gates_evidence", "taint_sinks_clean", 0, "line"], "value": 99}],
+        flags=ANY)
+    add("1.5 hold evidence finding dropped", HOLD, [{"set": ["system_gates_evidence", "taint_sinks_clean"], "value": []}],
+        flags=ANY)
+    for n in ("ship-over-failed", "omitted", "as-v13", "false-pass"):
+        for flags in ({}, ANY, REQ):
+            add(f"1.5 re-signed {n} {sorted(flags)}", f"run-remediate-v15-{n}.json", flags=flags)
+    add("1.6 re-signed unknown version", "run-remediate-v16-unknown-version.json", flags=ANY)
+    for base, tr in (("run-ship.json", "bundle_ml_dsa_65"), ("run-remediate-v13.json", "bundle_v13_ml_dsa_65"),
+                     ("run-remediate-v14.json", "bundle_v13_ml_dsa_65")):
+        add(f"{base} require-system-gates", base, trust=(tr,), flags={**REQ, "max_baseline_failures": 5})
+    for val in (None, [], {}, "x"):
+        add(f"1.5 evidence = {val!r}", V15, [{"set": ["system_gates_evidence"], "value": val}])
+        add(f"1.5 system_gates = {val!r}", V15, [{"set": ["bundle", "system_gates"], "value": val}])
+        add(f"1.5 gates = {val!r}", V15, [{"set": ["bundle", "system_gates", "gates"], "value": val}])
+    add("1.5 evidence deleted", V15, [{"delete": ["system_gates_evidence"]}])
+    add("1.5 system_gates deleted", V15, [{"delete": ["bundle", "system_gates"]}])
+    add("1.5 schema", V15, [{"set": ["bundle", "system_gates", "schema"], "value": "aegis/system-gates/v0"}])
+    add("1.5 extra gate", V15, [{"set": ["bundle", "system_gates", "gates", "other"], "value": {"status": "passed"}}])
+    for v in ("1.0", "1.3", "1.4", "1.6"):
+        add(f"1.5 relabelled {v}", V15, [{"set": ["bundle", "bundle_version"], "value": v}], flags=ANY)
+
+    T, F, X = "taint_sinks_clean", "state_equivalence_fuzz_runs", "transport_boundary_check"
+    G = ["bundle", "system_gates", "gates"]
+    seeded, unseeded = ({"regime": "seeded", "seed": 0, "passed": True, "returncode": 0},
+                        {"regime": "unseeded", "passed": True, "returncode": 0})
+    obj = {"sink": "cookie", "needed": 100, "cap": 4096}
+    edits = [(g, {"status": st}) for g in (T, F, X) for st in ("failed", "not_applicable", "skipped", None, 1)]
+    edits += [(g, {"status": "not_applicable", "reason": r}) for g in (T, F, X) for r in ("why", "", " \t\u001c\u00a0", 1)]
+    edits += [(T, {k: v}) for k in ("unresolved", "files_scanned", "files_unparsed")
+              for v in (1, -1, 0.0, True, None, "0", 10**30)]
+    edits += [(T, {"findings_sha3": v}) for v in ("0" * 64, "A" * 64, "0" * 63, None)]
+    edits += [(T, {"counts": v}) for v in ({}, [], {"equality": 0, "hash": 0, "map_key": 0},
+                                           {"equality": 0, "hash": 0, "map_key": 0, "size": 0, "x": 0},
+                                           {"equality": 0, "hash": 0, "map_key": 0, "size": 1},
+                                           {"equality": 0, "hash": 0, "map_key": 0, "size": False},
+                                           {"equality": 2, "hash": 0, "map_key": 0, "size": -2})]
+    edits += [(T, {"counts": {"equality": 0, "hash": 1, "map_key": 0, "size": 0}, "unresolved": 1, "status": st})
+              for st in ("passed", "failed")]
+    edits += [(F, {"runs": r, "total_runs": len(r), "passed_runs": sum(x.get("passed") is True for x in r), "status": st})
+              for st in ("passed", "failed")
+              for r in ([], [seeded], [unseeded], [seeded, seeded], [seeded, unseeded, unseeded],
+                        [seeded, {**unseeded, "passed": False, "returncode": -9}], [seeded, {**unseeded, "seed": 1}],
+                        [seeded, {**unseeded, "seed": None}], [{**seeded, "seed": -1}, unseeded],
+                        [{**seeded, "seed": 1.0}, unseeded], [{**seeded, "passed": 1}, unseeded],
+                        [{**seeded, "returncode": None}, unseeded], [{**seeded, "returncode": False}, unseeded],
+                        [{**seeded, "regime": "random"}, unseeded])]
+    edits += [(F, {"runs": v}) for v in (None, "x", ["x", "y"], {})]
+    edits += [(F, {k: v}) for k in ("total_runs", "passed_runs") for v in (1, 3, 2.0, None)]
+    edits += [(X, {"objects": o, "objects_checked": len(o), "violations": n, "status": st})
+              for st in ("passed", "failed")
+              for o, n in (([obj], 0), ([obj], 1), ([{**obj, "needed": 4096}], 0), ([{**obj, "needed": 4097}], 1),
+                           ([{**obj, "needed": 4097}], 0), ([obj, {**obj, "needed": 9999}], 1), ([{**obj, "sink": 1}], 0),
+                           ([{**obj, "needed": 1.5}], 0), ([{**obj, "cap": -1}], 1), (["x"], 0))]
+    edits += [(X, {"objects": v}) for v in (None, "none", {})]
+    edits += [(X, {k: v}) for k in ("objects_checked", "violations") for v in (1, False, None)]
+    edits += [(X, {"caps_sha3": v}) for v in ("0" * 64, None)]
+    edits += [(X, {"caps": c, "caps_sha3": V.system_gates_sha3(c)})
+              for c in ({}, [], {"cookie": 0}, {"cookie": 4096.0}, {"cookie": True}, {"cookie": 1 << 40}, {"c\u00f6\U0001F36A": 1})]
+    for i, (gate, fields) in enumerate(edits):
+        for flags in (({}, REQ) if "status" in fields else ({},)):
+            add(f"1.5 gate edit {i} {gate} {json.dumps(fields)[:90]}{' require' if flags else ''}", V15,
+                [{"set": G + [gate, k], "value": v} for k, v in fields.items()], flags=flags)
     return out
 
 
@@ -271,6 +361,7 @@ def cases():
     add("transplanted signature", "bundle", G, VS, [{"swap_from": "verify/bad/unpinned-signer.json", "path": ["bundle", "signature"]}])
     add("eligibility from unpinned run", "bundle", G, VS, [{"swap_from": "verify/bad/unpinned-signer.json", "path": ["bundle", "eligibility"]}])
     out += cases_v13_v14()
+    out += cases_v15()
     # --- anchor format 2
     A2 = ["anchor_ml_dsa_65", "anchor_slh_dsa_sha2_128f"]
     add("f2 run anchor", "anchor", "run-ship.json.anchor.json", A2, evidence="run-ship.json")

@@ -82,10 +82,14 @@ enum Cmd {
         /// (any). A bundle older than 1.3 fails only this check.
         #[arg(long, value_name = "STRATEGY", value_enum)]
         require_rollout: Option<Rollout>,
-        /// Accept a format 1.4 bundle that signs up to N tests which already failed before the
-        /// patch (default 0: a 1.4 bundle fails unless you opt in).
+        /// Accept a format 1.4 or 1.5 bundle that signs up to N tests which already failed before
+        /// the patch (default 0: a bundle that lists any fails unless you opt in).
         #[arg(long, value_name = "N")]
         max_baseline_failures: Option<u64>,
+        /// Require a format 1.5 bundle in which every system gate passed. Older bundles and gates
+        /// marked not_applicable fail.
+        #[arg(long)]
+        require_system_gates: bool,
     },
     /// Verify a re-anchor record against the exact evidence bytes.
     Anchor {
@@ -156,6 +160,7 @@ fn main() -> ExitCode {
             require_scope,
             require_rollout,
             max_baseline_failures,
+            require_system_gates,
         } => {
             if let Some(sha) = base_commit
                 && (!(7..=64).contains(&sha.len()) || !sha.bytes().all(|b| b.is_ascii_hexdigit()))
@@ -196,6 +201,7 @@ fn main() -> ExitCode {
                 base_commit: base_commit.as_ref().map(|s| s.to_ascii_lowercase()),
                 require_rollout: require_rollout.map(RolloutRequirement::from),
                 max_baseline_failures: *max_baseline_failures,
+                require_system_gates: *require_system_gates,
             };
             verify_bundle(&bytes, &trust, &policy)
         }

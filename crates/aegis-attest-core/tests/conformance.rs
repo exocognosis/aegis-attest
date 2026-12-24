@@ -21,6 +21,7 @@ fn any() -> BundlePolicy {
         base_commit: None,
         require_rollout: None,
         max_baseline_failures: None,
+        require_system_gates: false,
     }
 }
 
@@ -58,6 +59,7 @@ fn ship_run_record_and_bare_bundle_verify_under_default_policy() {
         base_commit: None,
         require_rollout: None,
         max_baseline_failures: None,
+        require_system_gates: false,
     };
     assert!(verify_bundle(&bytes("run-ship.json"), &bundle_trust(), &strict).ok);
 }

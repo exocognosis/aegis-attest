@@ -1,4 +1,4 @@
-//! Bundle (formats 1.0 to 1.4) and re-anchor record (format 2) verification.
+//! Bundle (formats 1.0 to 1.5) and re-anchor record (format 2) verification.
 //!
 //! Check names match the Python reference verifier (`tools/aegis-verify.py`) so
 //! reports from both can be diffed. Checks this verifier adds on top of the
@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use crate::crypto::{b64decode, fingerprint, verify_ml_dsa_65, verify_slh_dsa_sha2_128f};
 use crate::json::{self, Value};
 use crate::merkle;
+use crate::system_gates;
 use crate::trust::TrustSet;
 
 /// Bundle format of scan/migrate runs.
@@ -24,13 +25,17 @@ pub const BUNDLE_VERSION_1_3: &str = "1.3";
 /// Bundle format 1.4: 1.3 plus the signed `baseline_failures` list (tests tolerated as already
 /// failing before the patch). Verifies only when the relying party opts in (`--max-baseline-failures`).
 pub const BUNDLE_VERSION_1_4: &str = "1.4";
+/// Bundle format 1.5: 1.3 plus the signed `system_gates` results (see [`crate::system_gates`]).
+/// `baseline_failures` stays optional and is judged as in 1.4.
+pub const BUNDLE_VERSION_1_5: &str = "1.5";
 /// Every bundle format this verifier accepts, oldest first (each extends the previous one).
-pub const SUPPORTED_BUNDLE_VERSIONS: [&str; 5] = [
+pub const SUPPORTED_BUNDLE_VERSIONS: [&str; 6] = [
     BUNDLE_VERSION,
     BUNDLE_VERSION_1_1,
     BUNDLE_VERSION_1_2,
     BUNDLE_VERSION_1_3,
     BUNDLE_VERSION_1_4,
+    BUNDLE_VERSION_1_5,
 ];
 
 /// True when `version` is a known format at or after `first` (reference: `_since`).
@@ -85,6 +90,9 @@ pub struct BundlePolicy {
     /// format 1.4 bundle (or any bundle carrying `baseline_failures`) verifies only when the
     /// relying party opts in. Bundles without the field count as 0.
     pub max_baseline_failures: Option<u64>,
+    /// Require a format 1.5 bundle in which every system gate passed; `not_applicable` gates and
+    /// older bundles fail (`policy_system_gates`, reference: `--require-system-gates`).
+    pub require_system_gates: bool,
 }
 
 /// Outcome of a verification. `ok` is the only field a caller needs to gate on.
@@ -318,6 +326,29 @@ pub fn verify_bundle_value(doc: &Value, trust: &TrustSet, policy: &BundlePolicy)
             .push(("baseline_failures_well_formed", baseline_ok.is_some()));
     }
 
+    let v15 = version == Some(BUNDLE_VERSION_1_5);
+    let gates = b.get("system_gates");
+    if v15 || gates.is_some() {
+        r.checks.push((
+            "system_gates_present",
+            v15 && gates.is_some_and(|g| g.as_object().is_some()),
+        ));
+        r.checks.push((
+            "system_gates_consistent",
+            system_gates::check(gates).is_ok(),
+        ));
+        r.checks.push((
+            "system_gates_support_verdict",
+            system_gates::accept(b, false).is_ok(),
+        ));
+        if is_run {
+            r.checks.push((
+                "system_gates_evidence_matches",
+                system_gates::evidence_matches(gates, top.get("system_gates_evidence")),
+            ));
+        }
+    }
+
     r.verdict = field("verdict").map(str::to_owned);
     if v12 && !policy.allow_scope_override {
         r.policy.push(("scope_not_overridden", !overridden));
@@ -352,6 +383,10 @@ pub fn verify_bundle_value(doc: &Value, trust: &TrustSet, policy: &BundlePolicy)
     } else if policy.max_baseline_failures.is_some() {
         r.policy.push(("policy_baseline_failures", true));
     }
+    if policy.require_system_gates {
+        r.policy
+            .push(("policy_system_gates", system_gates::accept(b, true).is_ok()));
+    }
     r.finish()
 }
 
@@ -383,12 +418,14 @@ pub fn mutation_score(gate: Option<&Value>) -> Option<f64> {
     (judged > 0 && (0..=judged).contains(&killed)).then(|| killed as f64 / judged as f64)
 }
 
-/// Format 1.4: the signed list of tests tolerated as already failing is well formed and
-/// self-consistent. Returns its `count` when so. Malformed under any version but 1.4:
-/// version 1.4, an object with `tests` a sorted list of unique strings, `count` a JSON integer
+/// Formats 1.4 and 1.5: the signed list of tests tolerated as already failing is well formed and
+/// self-consistent. Returns its `count` when so. Malformed under any other version. Needs an object with `tests` a sorted list of unique strings, `count` a JSON integer
 /// equal to `len(tests) > 0`, and `sha3` the lowercase hex SHA3-256 of `canonical_json(tests)`.
 fn baseline_failures_ok(b: &BTreeMap<String, Value>) -> Option<u128> {
-    if b.get("bundle_version").and_then(Value::as_str) != Some(BUNDLE_VERSION_1_4) {
+    if !matches!(
+        b.get("bundle_version").and_then(Value::as_str),
+        Some(BUNDLE_VERSION_1_4 | BUNDLE_VERSION_1_5)
+    ) {
         return None;
     }
     let bf = b
